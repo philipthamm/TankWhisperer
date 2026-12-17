@@ -118,7 +118,18 @@ def main():
         return UltrasonicSensor(args.gpio_chip)
 
     monitor = Monitor(store, history, sensor_factory, demo=args.demo, wall=wall)
-    app = create_app(monitor, keys, args.gpio_chip, args.secure_cookie)
+    settings_hosts = [
+        host.strip()
+        for host in os.environ.get("TANK_PASSWORDLESS_SETTINGS_HOSTS", "").split(",")
+        if host.strip()
+    ]
+    app = create_app(
+        monitor,
+        keys,
+        args.gpio_chip,
+        args.secure_cookie,
+        passwordless_settings_hosts=settings_hosts,
+    )
     proxy = {}
     if args.trusted_proxy:
         proxy = {

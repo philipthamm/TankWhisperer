@@ -202,3 +202,42 @@ def test_read_token_requires_bearer_scheme(fixture):
             ).status_code
             == 401
         )
+
+
+def test_passwordless_settings_require_trusted_host_and_csrf(fixture):
+    monitor, existing, _, _ = fixture
+    keys = {
+        "session_secret": existing.config["SECRET_KEY"],
+        "password_hash": existing.config["PASSWORD_HASH"],
+        "read_token": existing.config["READ_TOKEN"],
+    }
+    app = create_app(monitor, keys, passwordless_settings_hosts=["localhost"])
+    client = app.test_client()
+    assert client.get("/settings", headers={"Host": "other.invalid"}).status_code == 400
+    page = client.get("/settings")
+    assert page.status_code == 200 and b'href="/settings"' in page.data
+    config_path = "/api/v1/config"
+    start = client.get(config_path).json
+    updated = start["config"]
+    updated["tank"]["name"] = "Workshop tank"
+    assert client.put(config_path, json=updated).status_code == 403
+    with client.session_transaction() as browser_session:
+        assert "admin" not in browser_session
+        token = browser_session["csrf"]
+    headers = {"X-CSRF-Token": token, "Origin": "http://localhost"}
+    assert client.get("/api/v1/measurement").status_code == 401
+    assert client.get("/api/v1/measurement", headers=headers).status_code == 200
+    assert (
+        client.put(
+            config_path,
+            json=updated,
+            headers={**headers, "Origin": "http://other.invalid"},
+        ).status_code
+        == 403
+    )
+    saved = client.put(config_path, json=updated, headers=headers)
+    assert saved.status_code == 200
+    assert saved.json["config"]["tank"]["name"] == "Workshop tank"
+    assert client.post("/api/v1/measure").status_code == 403
+    assert client.post("/api/v1/measure", headers=headers).status_code == 202
+    assert client.get("/api/v1/diagnostics").status_code == 401

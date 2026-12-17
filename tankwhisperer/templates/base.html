@@ -18,7 +18,7 @@
     {% if demo %}<span class="demo">Demo mode</span>{% endif %}
     <nav aria-label="Main navigation">
       {% for label, path in [('Dashboard', '/'), ('History', '/history'), ('Settings', '/settings'), ('Diagnostics', '/diagnostics')] %}
-        {% if is_admin or label in ['Dashboard', 'History'] %}
+        {% if is_admin or label in ['Dashboard', 'History'] or (label == 'Settings' and can_edit_settings) %}
           <a href="{{ path }}"{% if page == label %} aria-current="page"{% endif %}>{{ label }}</a>
         {% endif %}
       {% endfor %}

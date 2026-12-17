@@ -47,6 +47,10 @@ def admin():
     return session.get("admin") is True
 
 
+def allowed_settings():
+    return admin() or current_app.config["PASSWORDLESS_SETTINGS"]
+
+
 def allowed_read():
     config, _ = current_app.extensions["monitor"].settings()
     scheme, _, token = request.headers.get("Authorization", "").partition(" ")
@@ -75,11 +79,11 @@ def csrf():
     )
 
 
-def protected(role="admin"):
+def protected(allowed=admin):
     def decorate(handler):
         @wraps(handler)
         def wrapper(*args, **kwargs):
-            if not (admin() if role == "admin" else allowed_read()):
+            if not allowed():
                 return error(401, "unauthorized", "Authentication is required.")
             if request.method not in ("GET", "HEAD") and not csrf():
                 return error(403, "csrf", "The form token is missing or invalid.")

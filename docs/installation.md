@@ -27,6 +27,10 @@ The installer provisions a non-root GPIO service account and a unique password. 
 
 The read-only bearer token is in the restricted `/etc/tankwhisperer/credentials.json`. Enable unauthenticated reads in Settings only for a trusted isolated LAN. Keep credentials and tokens out of URLs and shell history. For HTTPS termination, keep the service on loopback and use a trusted reverse proxy or VPN. A systemd drop-in can add `--secure-cookie --trusted-proxy 127.0.0.1` for a loopback proxy to the service command when the browser accesses it exclusively over HTTPS. Configure the proxy to set `X-Forwarded-Proto` and `X-Forwarded-Host` itself and preserve the browser origin. Verify login and CSRF with your proxy.
 
+## Passwordless LAN settings
+
+To let browsers on a trusted isolated network open and save settings without signing in, set `TANK_PASSWORDLESS_SETTINGS_HOSTS` in `/etc/tankwhisperer/service.env` and restart the service. Give the exact comma-separated IP addresses or hostnames you use to reach the Pi, without port numbers. For example, `TANK_PASSWORDLESS_SETTINGS_HOSTS=192.168.1.40,tankwhisperer.local` allows those HTTP host names. An empty value restores the default administrator requirement. Saving settings and requesting a calibration reading still require a same-origin form token. Diagnostics continue to require administrator sign-in.
+
 ## Backup and upgrade
 
 The settings export contains configuration without passwords or tokens. For a complete backup, stop the service and copy `/etc/tankwhisperer` and `/var/lib/tankwhisperer` to restricted storage, then restart. An automated upgrade backs up configuration, SQLite data, the application and service unit under `/var/backups/tankwhisperer.*`.
