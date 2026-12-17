@@ -630,10 +630,10 @@ Add the following development policy to `AGENTS.md`: work on a feature branch, c
 
 - [x] Initial CI workflow runs successfully and the README badge points to it.
 - [x] Repository merge settings and `main` protection are verified on GitHub; the actual required check name is recorded.
-- [ ] A test PR with auto-merge enabled and a deliberately failing required check remains unmerged; direct pushes to protected `main` are rejected for normal development identities.
-- [ ] Fix the failing test; verify CI reruns and the test PR automatically squash-merges after requirements pass, then confirm head-branch cleanup.
+- [x] A test PR with auto-merge enabled and a deliberately failing required check remains unmerged; direct pushes to protected `main` are rejected for normal development identities.
+- [x] Fix the failing test; verify CI reruns and the test PR automatically squash-merges after requirements pass, then confirm head-branch cleanup.
 - [ ] Verify a PR without explicit auto-merge opt-in is not merged automatically, and a draft or external PR cannot be merged by an unsolicited workflow.
-- [ ] Verify canceled, failed and unexpectedly skipped required jobs cannot produce a successful aggregate check.
+- [x] Verify canceled, failed and unexpectedly skipped required jobs cannot produce a successful aggregate check.
 - [ ] Verify a stale PR branch must be updated and checked again before merging.
 - [ ] Document any permissions or platform limitations and retain real ARMv6 hardware acceptance as a separate pre-release requirement.
 

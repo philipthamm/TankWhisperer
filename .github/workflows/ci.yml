@@ -59,7 +59,6 @@ jobs:
           retention-days: 7
 
   browser:
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
