@@ -7,20 +7,62 @@
 <form id="settings-form">
 <fieldset class="panel settings-panel" id="calibration">
   <legend>Tank calibration</legend>
-  <div class="calibration-intro">
-    <svg viewBox="0 0 200 112" role="img" aria-label="Distances measured from the probe to the full and empty planes">
-      <path class="scheme" d="M17 20h165v80H17zM89 20v9h22v-9M17 54h165M17 87h165M74 30v22m-4-4 4 4 4-4m47-18v55m-4-4 4 4 4-4"/>
-      <text x="27" y="48">Full</text><text x="27" y="82">Empty</text>
-    </svg>
-    <div><p>Measure both references from the probe face. Use the capacity between the selected planes.</p>
-      <p class="muted" id="live-distance" role="status">Waiting for a test reading.</p>
-      <button type="button" class="light measure">Request reading</button></div>
+  <div class="calibration-layout">
+    <figure class="calibration-figure">
+      <svg id="calibration-tank" viewBox="0 0 400 344" role="img" aria-labelledby="calibration-title calibration-description">
+        <title id="calibration-title">Tank cross-section</title>
+        <desc id="calibration-description">Distances in millimeters are measured downward from the probe face.</desc>
+        <defs>
+          <pattern id="blind-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <path d="M0 0V7"/>
+          </pattern>
+        </defs>
+        <rect class="calibration-chamber" x="54" y="77" width="233" height="237" rx="8"/>
+        <path class="calibration-beam" d="M168 92 94 313h148Z"/>
+        <rect id="calibration-blind-zone" class="calibration-blind-zone" x="55" y="92" width="231" height="0" hidden/>
+        <g id="calibration-ruler" class="calibration-ruler" aria-hidden="true"></g>
+        <path class="calibration-hardware" d="M168 75V34h47M148 77h40v15h-40z"/>
+        <rect class="calibration-controller" x="213" y="23" width="33" height="22" rx="4"/>
+        <circle class="calibration-controller-indicator" cx="237" cy="34" r="2"/>
+        <text x="255" y="39">Controller</text>
+        <path class="calibration-origin" d="M49 92h244"/>
+        <text x="196" y="70">Probe face</text>
+        <text class="reference-heading" data-reference="full" x="320" y="73" text-anchor="middle">Full</text>
+        <text class="reference-heading" data-reference="empty" x="369" y="73" text-anchor="middle">Empty</text>
+        {% for reference, x in [('full', 320), ('empty', 369)] %}
+          <g id="calibration-{{ reference }}" data-reference="{{ reference }}" class="calibration-reference" hidden>
+            <path class="reference-plane" d="M55 0H287"/>
+            <path class="reference-ticks"/>
+            <circle class="reference-end" cx="{{ x }}" cy="0" r="4"/>
+          </g>
+          <path id="calibration-{{ reference }}-dimension" data-reference="{{ reference }}" class="reference-dimension" hidden/>
+        {% endfor %}
+        <g id="calibration-echo" hidden>
+          <path class="echo-plane" d="M56 0H286"/>
+          <circle class="echo-point" cx="168" cy="0" r="6"/>
+        </g>
+        <text class="calibration-scale-unit" x="12" y="70">mm</text>
+      </svg>
+      <figcaption class="calibration-caption">
+        <p id="live-distance" role="status">Waiting for a test reading.</p>
+        <p id="calibration-blind-distance" class="muted" hidden></p>
+      </figcaption>
+    </figure>
+    <div class="calibration-controls">
+      <p class="muted">Measure downward from the probe face. Enter the capacity between the two reference planes.</p>
+      {% for reference, label in [('full', 'Full reference'), ('empty', 'Empty reference')] %}
+        <label class="reference-field" data-reference="{{ reference }}">
+          {{ label }} <span class="unit">mm</span><span class="reference-draft" hidden>Unsaved</span>
+          <input type="number" step="any" name="tank.{{ reference }}_distance_mm" aria-describedby="field-error" required>
+        </label>
+      {% endfor %}
+      <p id="calibration-span" class="muted" hidden></p>
+      <button type="button" class="light measure">Request reading</button>
+    </div>
   </div>
   <div class="fields">
     <label>Tank name<input name="tank.name" required maxlength="80"></label>
     {{ number('tank.capacity_liters', 'Capacity', 'L', 'any') }}
-    {{ number('tank.full_distance_mm', 'Full reference', 'mm', 'any') }}
-    {{ number('tank.empty_distance_mm', 'Empty reference', 'mm', 'any') }}
   </div>
   <p id="preview" class="muted" aria-live="polite"></p>
 </fieldset>
