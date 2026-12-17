@@ -108,7 +108,7 @@ def history():
             for item in samples:
                 del item["rank"]
             return {
-                "samples": samples[:limit],
+                "samples": samples,
                 "from": start,
                 "to": end,
                 "next_after": None,

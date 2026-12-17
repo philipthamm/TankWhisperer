@@ -21,12 +21,12 @@ The browser tests write images to `artifacts/screenshots/` by default. Review sc
 
 ## GitHub workflow
 
-The default branch is `main`. The branch rule requires a pull request, resolved conversations, linear history and up-to-date branches. The required GitHub Actions status name is `ci-required`. The repository uses squash merging and deletes merged head branches.
+The default branch is `main`. The branch rule requires a pull request, resolved conversations, linear history and up-to-date branches. The active [Protect main ruleset](https://github.com/philipthamm/TankWhisperer/rules/29823329) requires the `ci-required` check from GitHub Actions, with no bypass actors. The repository uses squash merging and deletes merged head branches.
 
 ```sh
 gh repo view philipthamm/TankWhisperer --json defaultBranchRef,visibility
 gh api repos/philipthamm/TankWhisperer --jq '{allow_auto_merge,allow_squash_merge,allow_merge_commit,allow_rebase_merge,delete_branch_on_merge}'
-gh api repos/philipthamm/TankWhisperer/branches/main/protection
+gh api repos/philipthamm/TankWhisperer/rules/branches/main
 gh pr checks
 gh pr merge --auto --squash
 gh pr view --json state,mergeCommit

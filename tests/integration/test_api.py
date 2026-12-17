@@ -163,6 +163,10 @@ def test_history_and_pagination(fixture):
         == 2
     )
     assert len(client.get("/api/v1/history?mode=chart", headers=auth).json["samples"])
+    chart = client.get(
+        f"/api/v1/history?mode=chart&from={NOW - 600}&to={NOW}&limit=2", headers=auth
+    ).json["samples"]
+    assert len(chart) == 2 and chart[-1]["epoch"] == NOW
     assert client.get("/api/v1/history?limit=5000", headers=auth).status_code == 422
     assert client.get("/api/v1/history.csv?from=nan", headers=auth).status_code == 422
     csv = client.get("/api/v1/history.csv", headers=auth)

@@ -2,10 +2,10 @@
 
 > Local ultrasonic liquid tank monitoring for Raspberry Pi.
 
-**Proposed repository:** `philipthamm/TankWhisperer`  
-**License:** MIT (proposed)  
-**Target:** Raspberry Pi 1 Model B, Raspberry Pi OS Lite (32-bit / ARMv6)  
-**Status:** Implementation specification; no implementation or hardware qualification has been completed.
+**Proposed repository:** `philipthamm/TankWhisperer`
+**License:** MIT (proposed)
+**Target:** Raspberry Pi 1 Model B, Raspberry Pi OS Lite (32-bit / ARMv6)
+**Status:** Application implemented as a pre-release. Consult the milestone and acceptance checklists for remaining validation.
 
 ## 1. Objective
 
@@ -367,8 +367,8 @@ Then open `http://tankwhisperer.local:8080` or `http://<raspberry-pi-ip>:8080`, 
 
 ## 11. Branding
 
-**Project name:** TankWhisperer  
-**Repository:** `TankWhisperer`  
+**Project name:** TankWhisperer
+**Repository:** `TankWhisperer`
 **Tagline:** Local liquid tank monitoring.
 
 The name combines the measured object with the idea of quietly listening to a tank through ultrasonic sensing, without restricting the application to oil. Use original branding; name availability and trademark clearance are not yet verified.
@@ -496,34 +496,34 @@ Maintain this checklist as implementation proceeds. Complete each task and its t
 
 ### Milestone 1 — Foundation and hardware validation
 
-- [ ] Initialize repository, project metadata, MIT license, English-only `AGENTS.md`, and README skeleton.
-- [ ] Implement GitHub Actions CI and its stable required status check; run the initial workflow and configure protected `main`, native auto-merge and squash merging as specified in section 18. Verify configuration on GitHub and test both passing and failing pull requests.
+- [x] Initialize repository, project metadata, MIT license, English-only `AGENTS.md`, and README skeleton.
+- [x] Implement GitHub Actions CI and its stable required status check; run the initial workflow and configure protected `main`, native auto-merge and squash merging as specified in section 18. Verify configuration on GitHub and test both passing and failing pull requests.
 - [ ] Verify actual Pi model, OS release, CPU architecture, Python, available GPIO binding, power stability and network access.
 - [ ] Identify actual sensor revision, validate pin labels and signal levels; create original wiring and header diagrams.
-- [ ] Implement sensor interface, deterministic mock driver and real GPIO driver with bounded edge capture.
+- [x] Implement sensor interface, deterministic mock driver and real GPIO driver with bounded edge capture.
 - [ ] Bench-test known distances, missed echoes, disconnection, blind zone and concurrent HTTP-load timing; document actual results.
 
 ### Milestone 2 — Tank calculation and service
 
-- [ ] Implement versioned configuration with validation, safe defaults, atomic persistence and recovery.
-- [ ] Implement filtering, calibration model, immutable snapshot, timestamps, quality/staleness and worker lifecycle.
-- [ ] Implement SQLite history, retention, bounded queries and CSV export.
-- [ ] Add Flask production entry point, versioned REST API, OpenAPI spec and authentication/CSRF controls.
-- [ ] Add unit and API integration tests including failure and restart scenarios.
+- [x] Implement versioned configuration with validation, safe defaults, atomic persistence and recovery.
+- [x] Implement filtering, calibration model, immutable snapshot, timestamps, quality/staleness and worker lifecycle.
+- [x] Implement SQLite history, retention, bounded queries and CSV export.
+- [x] Add Flask production entry point, versioned REST API, OpenAPI spec and authentication/CSRF controls.
+- [x] Add unit and API integration tests including failure and restart scenarios.
 
 ### Milestone 3 — Web interface and branding
 
-- [ ] Create original master icon and all derived branding files.
-- [ ] Implement responsive dashboard, first-run flow, stale/error states and polling.
-- [ ] Implement settings, calibration preview, import/export, history and diagnostics.
-- [ ] Test mobile/desktop layouts, offline assets, accessibility and demo mode.
-- [ ] Capture actual deterministic browser screenshots.
+- [x] Create original master icon and all derived branding files.
+- [x] Implement responsive dashboard, first-run flow, stale/error states and polling.
+- [x] Implement settings, calibration preview, import/export, history and diagnostics.
+- [x] Test mobile/desktop layouts, offline assets, accessibility and demo mode.
+- [x] Capture actual deterministic browser screenshots.
 
 ### Milestone 4 — Installation and release
 
 - [ ] Implement install/update/uninstall scripts and systemd unit; test on the original Raspberry Pi 1 B.
 - [ ] Verify startup, reboot recovery, GPIO permission, network reconnect, disk failure handling and long-running behavior.
-- [ ] Complete README, wiring illustrations, calibration guide, API guide, Home Assistant example and troubleshooting.
+- [x] Complete README, wiring illustrations, calibration guide, API guide, Home Assistant example and troubleshooting.
 - [ ] Verify the actual installed configuration and sensor readings on a safe test setup; do not claim oil-tank suitability without independent evidence.
 - [ ] Run acceptance checks, review licenses and all English-language content, publish v1.0.0 only after required tests pass.
 - [ ] Verify CI, branch protection and auto-merge end to end; document repository settings and any permission or plan limitations.
@@ -628,13 +628,14 @@ Add the following development policy to `AGENTS.md`: work on a feature branch, c
 
 ### CI and auto-merge acceptance checklist
 
-- [ ] Initial CI workflow runs successfully and the README badge points to it.
-- [ ] Repository merge settings and `main` protection are verified on GitHub; the actual required check name is recorded.
-- [ ] A test PR with auto-merge enabled and a deliberately failing required check remains unmerged; direct pushes to protected `main` are rejected for normal development identities.
-- [ ] Fix the failing test; verify CI reruns and the test PR automatically squash-merges after requirements pass, then confirm head-branch cleanup.
-- [ ] Verify a PR without explicit auto-merge opt-in is not merged automatically, and a draft or external PR cannot be merged by an unsolicited workflow.
-- [ ] Verify canceled, failed and unexpectedly skipped required jobs cannot produce a successful aggregate check.
-- [ ] Verify a stale PR branch must be updated and checked again before merging.
+- [x] Initial CI workflow runs successfully and the README badge points to it.
+- [x] Repository merge settings and `main` protection are verified on GitHub; the actual required check name is recorded.
+- [x] A test PR with auto-merge enabled and a deliberately failing required check remains unmerged; direct pushes to protected `main` are rejected for normal development identities.
+- [x] Fix the failing test; verify CI reruns and the test PR automatically squash-merges after requirements pass, then confirm head-branch cleanup.
+- [x] Verify an internal draft without auto-merge opt-in stays open after passing CI, and dependency PRs remain open without opt-in.
+- [ ] Exercise the fork PR case with a separate contributor before release.
+- [x] Verify canceled, failed and unexpectedly skipped required jobs cannot produce a successful aggregate check.
+- [x] Verify a stale PR branch must be updated and checked again before merging.
 - [ ] Document any permissions or platform limitations and retain real ARMv6 hardware acceptance as a separate pre-release requirement.
 
 GitHub documentation: [Repository auto-merge settings](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-auto-merge-for-pull-requests-in-your-repository), [Automatically merging a pull request](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/automatically-merging-a-pull-request), [Protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches), [Required status check troubleshooting](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks), [GitHub CLI repo edit](https://cli.github.com/manual/gh_repo_edit), and [GitHub CLI pr merge](https://cli.github.com/manual/gh_pr_merge).

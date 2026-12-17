@@ -86,7 +86,7 @@ class History:
             ).fetchone()[0]
 
     def chart(self, start, end, limit):
-        width = max(1, (end - start + limit - 1) // limit)
+        width = (end - start) // limit + 1
         with self.connect() as db:
             return [
                 dict(row)
