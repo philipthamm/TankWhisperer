@@ -190,3 +190,15 @@ def test_concurrent_reads_do_not_trigger_sensor(fixture):
         results = list(pool.map(read, range(50)))
     assert all(result["last_attempt_at"] is None for result in results)
     assert monitor.snapshot.last_attempt_at is None
+
+
+def test_read_token_requires_bearer_scheme(fixture):
+    _, app, _, token = fixture
+    client = app.test_client()
+    for header in [f"Basic {token}", f"Token {token}"]:
+        assert (
+            client.get(
+                "/api/v1/measurement", headers={"Authorization": header}
+            ).status_code
+            == 401
+        )
