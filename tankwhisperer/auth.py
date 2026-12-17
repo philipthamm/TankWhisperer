@@ -54,8 +54,11 @@ def allowed_read():
         admin()
         or config["access"]["lan_read"]
         or current_app.extensions["demo"]
-        or hmac.compare_digest(
-            token.encode(), current_app.config["READ_TOKEN"].encode()
+        or (
+            scheme.lower() == "bearer"
+            and hmac.compare_digest(
+                token.encode(), current_app.config["READ_TOKEN"].encode()
+            )
         )
     )
 
