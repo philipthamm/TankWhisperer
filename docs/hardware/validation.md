@@ -13,3 +13,5 @@ Status **pending**. No verified physical setup or bench photo is available.
 | Integration | Home Assistant volume/fill and unavailable behavior on timeout and stale readings |
 
 Record the measured results, commands and an actual bench photo with the tested hardware revision before tagging a release. Evaluate alternative hardware-timed GPIO capture if the target misses the timing requirements.
+
+Home Assistant Container 2026.12.2 passed the simulated normal-reading and ECHO-loss check on a development host. See the [integration notes](../integrations/home-assistant.md) for the observed values.
