@@ -6,16 +6,25 @@ from werkzeug.exceptions import HTTPException
 
 from . import __version__
 from .api import api
-from .auth import LoginLimiter, admin, allowed_read, csrf, error
+from .auth import LoginLimiter, admin, allowed_read, allowed_settings, csrf, error
 
 
-def create_app(monitor, credentials, chip="/dev/gpiochip0", secure=False):
+def create_app(
+    monitor,
+    credentials,
+    chip="/dev/gpiochip0",
+    secure=False,
+    *,
+    passwordless_settings_hosts=(),
+):
     app = Flask(__name__)
     app.config.update(
         SECRET_KEY=credentials["session_secret"],
         PASSWORD_HASH=credentials["password_hash"],
         READ_TOKEN=credentials["read_token"],
         GPIO_CHIP=chip,
+        PASSWORDLESS_SETTINGS=bool(passwordless_settings_hosts),
+        TRUSTED_HOSTS=passwordless_settings_hosts or None,
         MAX_CONTENT_LENGTH=32768,
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Strict",
@@ -56,6 +65,7 @@ def create_app(monitor, credentials, chip="/dev/gpiochip0", secure=False):
         return {
             "csrf": session["csrf"],
             "is_admin": admin(),
+            "can_edit_settings": allowed_settings(),
             "demo": monitor.demo,
             "version": __version__,
         }
@@ -103,7 +113,7 @@ def create_app(monitor, credentials, chip="/dev/gpiochip0", secure=False):
 
     @app.get("/settings")
     def settings():
-        if not admin():
+        if not allowed_settings():
             return redirect(url_for("login"))
         return render_template("settings.html", page="Settings")
 

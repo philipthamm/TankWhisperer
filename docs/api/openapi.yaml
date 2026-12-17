@@ -7,6 +7,7 @@ servers:
 paths:
   /measurement:
     get:
+      description: Passwordless calibration can read the current snapshot with a valid browser CSRF token.
       security: &id003
       - administrator: []
       - bearerRead: []
@@ -67,8 +68,10 @@ paths:
                 operational: false
   /config:
     get:
-      security: &id004
+      description: A passwordless request is accepted when the installation enables passwordless settings.
+      security:
       - administrator: []
+      - {}
       responses:
         '200':
           description: Current non-secret configuration and revision.
@@ -104,9 +107,11 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
     put:
+      description: Passwordless settings mode requires a browser session with a valid CSRF token.
       security: &id002
       - administrator: []
         csrfToken: []
+      - csrfToken: []
       parameters:
       - name: If-Match
         in: header
@@ -141,6 +146,7 @@ paths:
           $ref: '#/components/responses/Unavailable'
   /measure:
     post:
+      description: Passwordless settings mode requires a browser session with a valid CSRF token.
       security: *id002
       responses:
         '202':
@@ -251,7 +257,8 @@ paths:
           $ref: '#/components/responses/Unavailable'
   /diagnostics:
     get:
-      security: *id004
+      security:
+      - administrator: []
       responses:
         '200':
           description: Device and sensor diagnostics.

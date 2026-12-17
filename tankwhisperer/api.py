@@ -3,7 +3,7 @@ import sqlite3
 from flask import Blueprint, current_app, request
 from werkzeug.exceptions import BadRequest
 
-from .auth import error, protected
+from .auth import allowed_read, allowed_settings, csrf, error, protected
 from .config import ConfigError
 
 api = Blueprint("api", __name__, url_prefix="/api/v1")
@@ -14,7 +14,7 @@ def monitor():
 
 
 @api.get("/measurement")
-@protected("read")
+@protected(lambda: allowed_read() or (allowed_settings() and csrf()))
 def measurement():
     return monitor().report()
 
@@ -27,7 +27,7 @@ def health():
 
 
 @api.route("/config", methods=["GET", "PUT"])
-@protected()
+@protected(allowed_settings)
 def config():
     if request.method == "GET":
         values, revision = monitor().settings()
@@ -63,7 +63,7 @@ def config():
 
 
 @api.post("/measure")
-@protected()
+@protected(allowed_settings)
 def measure():
     if not monitor().queue():
         body, status = error(429, "rate_limit", "Wait ten seconds between requests.")
@@ -87,7 +87,7 @@ def history_bounds():
 
 
 @api.get("/history")
-@protected("read")
+@protected(allowed_read)
 def history():
     service = monitor()
     try:
@@ -125,7 +125,7 @@ def history():
 
 
 @api.get("/history.csv")
-@protected("read")
+@protected(allowed_read)
 def csv_export():
     try:
         start, end, after = history_bounds()
