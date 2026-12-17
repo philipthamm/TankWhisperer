@@ -7,6 +7,7 @@ from dataclasses import asdict, dataclass
 from statistics import median
 from threading import Condition, Event, Thread
 
+from .sensors.base import Sensor
 from .storage import utc
 from .tank_model import calculate
 
@@ -35,7 +36,7 @@ class Snapshot:
     quality: Quality = Quality()
 
 
-def burst(sensor, config, stop):
+def burst(sensor: Sensor, config, stop):
     readings = []
     rejected = Counter()
     speed = 331.3 + 0.606 * config["temperature_c"]

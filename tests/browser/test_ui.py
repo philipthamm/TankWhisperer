@@ -60,10 +60,20 @@ def serve(tmp_path):
 
 
 @pytest.fixture
-def browser():
+def browser(request):
     with sync_playwright() as playwright:
         instance = playwright.chromium.launch()
         yield instance
+        for index, context in enumerate(instance.contexts):
+            if getattr(request.node, "call_failed", False):
+                directory = Path("artifacts/browser-failures")
+                directory.mkdir(parents=True, exist_ok=True)
+                name = f"{request.node.name}-{index}"
+                for page in context.pages:
+                    page.screenshot(path=directory / f"{name}.png", timeout=2500)
+                context.tracing.stop(path=directory / f"{name}.zip")
+            else:
+                context.tracing.stop()
         instance.close()
 
 
@@ -78,6 +88,7 @@ def open_page(browser, base, width, path="/", scheme="light"):
     context = browser.new_context(
         viewport={"width": width, "height": 900}, color_scheme=scheme
     )
+    context.tracing.start(screenshots=True, snapshots=True)
     external = []
     context.route(
         "**/*",
@@ -118,7 +129,6 @@ def test_screenshots_and_offline(browser, serve):
                 path=SCREENSHOTS / "calibration-mobile.png"
             )
         assert not external
-        page.context.close()
     page, external = open_page(browser, base, 1440, "/history")
     expect(page.locator("#chart path")).to_have_count(1)
     page.get_by_label("Units").select_option("fill_percent")
@@ -143,7 +153,6 @@ def test_states_and_validation(browser, serve):
         expect(page.locator("#volume")).to_have_text("—")
         capture(page, state)
         assert not external
-        page.context.close()
     base = serve("normal")
     page, _ = open_page(browser, base, 360, "/settings", "dark")
     expect(page.get_by_label("Full reference")).to_have_value("300")
