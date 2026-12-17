@@ -1,0 +1,33 @@
+[Unit]
+Description=TankWhisperer liquid tank monitor
+After=network.target
+StartLimitIntervalSec=60
+StartLimitBurst=4
+
+[Service]
+Type=exec
+User=tankwhisperer
+Group=tankwhisperer
+SupplementaryGroups=gpio
+WorkingDirectory=/opt/tankwhisperer
+Environment=TANK_BIND=0.0.0.0 TANK_PORT=8080 TANK_GPIO_CHIP=/dev/gpiochip0
+EnvironmentFile=-/etc/tankwhisperer/service.env
+ExecStart=/usr/bin/python3 -m tankwhisperer --bind ${TANK_BIND} --port ${TANK_PORT} --gpio-chip ${TANK_GPIO_CHIP}
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/etc/tankwhisperer /var/lib/tankwhisperer
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+
+[Install]
+WantedBy=multi-user.target

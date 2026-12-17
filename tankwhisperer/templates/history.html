@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-title"><h1>History</h1><a id="csv" class="button light" href="/api/v1/history.csv">Export CSV</a></div>
+<section class="panel history-panel" aria-label="Measurement history">
+  {% set days = [1, 7, 30, 365] %}
+  {% include "chart.html" %}
+  <p id="chart-revision" class="muted" hidden>Dashed markers show configuration revisions.</p>
+</section>
+{% endblock %}

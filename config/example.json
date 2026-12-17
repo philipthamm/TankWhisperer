@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "tank": {
+    "name": "Workshop tank",
+    "capacity_liters": 3000,
+    "empty_distance_mm": 1500,
+    "full_distance_mm": 300
+  },
+  "sensor": {
+    "min_distance_mm": 250,
+    "max_distance_mm": 4500,
+    "temperature_c": 20,
+    "samples_per_cycle": 7,
+    "min_valid_samples": 4,
+    "sample_spacing_ms": 100,
+    "echo_timeout_ms": 60,
+    "boundary_tolerance_mm": 10
+  },
+  "measurement": {
+    "interval_seconds": 300
+  },
+  "history": {
+    "enabled": true,
+    "retention_days": 365
+  },
+  "access": {
+    "lan_read": false
+  }
+}

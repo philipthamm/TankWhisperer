@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% macro number(key, label, unit, step='1') %}
+<label>{{ label }} <span class="unit">{{ unit }}</span><input type="number" step="{{ step }}" name="{{ key }}" aria-describedby="field-error" required></label>
+{% endmacro %}
+{% block content %}
+<div class="page-title"><h1>Settings</h1><a href="#calibration">Calibration</a></div>
+<form id="settings-form">
+<fieldset class="panel settings-panel" id="calibration">
+  <legend>Tank calibration</legend>
+  <div class="calibration-intro">
+    <svg viewBox="0 0 200 112" role="img" aria-label="Distances measured from the probe to the full and empty planes">
+      <path class="scheme" d="M17 20h165v80H17zM89 20v9h22v-9M17 54h165M17 87h165M74 30v22m-4-4 4 4 4-4m47-18v55m-4-4 4 4 4-4"/>
+      <text x="27" y="48">Full</text><text x="27" y="82">Empty</text>
+    </svg>
+    <div><p>Measure both references from the probe face. Use the capacity between the selected planes.</p>
+      <p class="muted" id="live-distance" role="status">Waiting for a test reading.</p>
+      <button type="button" class="light measure">Request reading</button></div>
+  </div>
+  <div class="fields">
+    <label>Tank name<input name="tank.name" required maxlength="80"></label>
+    {{ number('tank.capacity_liters', 'Capacity', 'L', 'any') }}
+    {{ number('tank.full_distance_mm', 'Full reference', 'mm', 'any') }}
+    {{ number('tank.empty_distance_mm', 'Empty reference', 'mm', 'any') }}
+  </div>
+  <p id="preview" class="muted" aria-live="polite"></p>
+</fieldset>
+<fieldset class="panel settings-panel">
+  <legend>Sensor</legend>
+  <div class="fields">
+    {{ number('measurement.interval_seconds', 'Measurement interval', 's') }}
+    {{ number('sensor.temperature_c', 'Air temperature', '°C', 'any') }}
+  </div>
+  <details><summary>Advanced sensor settings</summary><div class="fields">
+    {{ number('sensor.min_distance_mm', 'Minimum distance', 'mm') }}
+    {{ number('sensor.max_distance_mm', 'Maximum distance', 'mm') }}
+    {{ number('sensor.samples_per_cycle', 'Samples per burst', '') }}
+    {{ number('sensor.min_valid_samples', 'Required valid samples', '') }}
+    {{ number('sensor.sample_spacing_ms', 'Sample spacing', 'ms') }}
+    {{ number('sensor.echo_timeout_ms', 'Echo timeout', 'ms') }}
+    {{ number('sensor.boundary_tolerance_mm', 'Boundary tolerance', 'mm') }}
+  </div></details>
+</fieldset>
+<fieldset class="panel settings-panel">
+  <legend>Data and access</legend>
+  <label class="checkbox"><input type="checkbox" name="history.enabled"> Store measurement history</label>
+  {{ number('history.retention_days', 'Keep history for', 'days') }}
+  <label class="checkbox"><input type="checkbox" name="access.lan_read"> Allow unauthenticated reads on the local network</label>
+  <div class="actions"><button type="button" class="light" id="export-config">Export configuration</button><button type="button" class="light" id="import-button">Import configuration</button><input type="file" id="import-config" accept=".json,application/json" hidden></div>
+</fieldset>
+<div class="save-bar"><button id="save-settings" disabled>Save settings</button><p id="field-error" role="alert"></p></div>
+</form>
+{% endblock %}

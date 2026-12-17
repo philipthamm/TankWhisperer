@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="430" viewBox="0 0 900 430" role="img" aria-labelledby="title">
+  <title id="title">Ultrasonic bench wiring with ECHO voltage divider</title>
+  <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4 0 8Z" fill="#087f83"/></marker></defs>
+  <rect width="900" height="430" rx="20" fill="#f5f7f9"/>
+  <g fill="#fff" stroke="#bccbd5" stroke-width="2">
+    <rect x="30" y="72" width="220" height="280" rx="10"/><rect x="670" y="72" width="200" height="280" rx="10"/>
+  </g>
+  <g fill="#152638" font-family="sans-serif" font-size="17">
+    <text x="30" y="43" font-size="25" font-weight="bold">TRIG / ECHO bench wiring</text>
+    <text x="47" y="106" font-weight="bold">Raspberry Pi Model B</text><text x="685" y="106" font-weight="bold">Ultrasonic module</text>
+    <text x="47" y="153">Pin 2 · 5 V</text><text x="685" y="153">VCC · 5 V</text>
+    <text x="47" y="204">Pin 16 · BCM23</text><text x="685" y="204">TRIG input</text>
+    <text x="47" y="259">Pin 18 · BCM24</text><text x="685" y="259">ECHO output</text>
+    <text x="47" y="334">Pin 6 · GND</text><text x="685" y="334">GND</text>
+    <text x="495" y="235">R1 · 1.0 kΩ</text><text x="441" y="302">R2 · 1.5 kΩ</text>
+    <text x="302" y="324">Common ground</text>
+    <text x="30" y="394">Verify module pin labels and signal levels. Divider output is 3.0 V nominal with a 5.0 V ECHO.</text>
+  </g>
+  <g fill="none" stroke="#087f83" stroke-width="3">
+    <path d="M250 148h420M250 328h420M428 253v23l-6 4 12 6-12 6 12 6-6 4v26"/>
+    <path d="M254 198h411M670 253H577l-6-6-8 12-8-12-8 12-8-12-8 12-8-6H255" marker-end="url(#arrow)"/>
+  </g>
+  <g fill="#087f83"><circle cx="428" cy="253" r="5"/><circle cx="428" cy="328" r="5"/></g>
+</svg>

@@ -1,0 +1,8 @@
+<div class="chart-toolbar">
+  <div class="segments" role="group" aria-label="History range">
+    {% for day in days %}<button type="button" data-days="{{ day }}" aria-pressed="{{ 'true' if day == 7 else 'false' }}">{{ '24h' if day == 1 else day|string ~ 'd' }}</button>{% endfor %}
+  </div>
+  {% if page == 'History' %}<label class="chart-unit">Units <select id="chart-unit"><option value="volume_liters">Liters</option><option value="fill_percent">Percent</option></select></label>{% endif %}
+</div>
+<svg id="chart" viewBox="0 0 640 224" role="img" aria-label="Tank readings over time"></svg>
+<p id="chart-note" class="muted" role="status">Loading history…</p>

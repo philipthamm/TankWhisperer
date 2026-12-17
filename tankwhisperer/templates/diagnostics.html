@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-title"><h1>Diagnostics</h1><button type="button" class="measure">Request reading</button></div>
+<section class="panel diagnostics" aria-labelledby="device-title">
+  <h2 id="device-title">Device and sensor</h2><dl id="diagnostic-values"></dl>
+</section>
+<section class="panel diagnostics" aria-labelledby="logs-title">
+  <h2 id="logs-title">Recent activity</h2><ul id="logs"></ul>
+</section>
+{% endblock %}

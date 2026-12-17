@@ -1,0 +1,44 @@
+# Installation and maintenance
+
+Flash [Raspberry Pi OS Lite (32-bit)](https://www.raspberrypi.com/software/operating-systems/) based on Trixie. Set a hostname and user, enable SSH if needed and start on Ethernet. For USB Wi-Fi, confirm the adapter revision and driver and verify that the supply remains stable with the adapter fitted.
+
+```sh
+tr -d '\000' </proc/device-tree/model
+uname -m
+cat /etc/os-release
+python3 --version
+ls -l /dev/gpiochip*
+hostname -I
+```
+
+The installer expects an original Model B, `armv6l`, `armhf`, the Trixie release and Python libgpiod v2 (`gpiod.request_lines`). The original target still needs qualification. Read the [bench wiring guide](hardware/README.md), power down before assembly, and verify the sensor separately before connecting ECHO.
+
+```sh
+sudo apt-get update
+sudo apt-get install git
+git clone https://github.com/philipthamm/TankWhisperer.git
+cd TankWhisperer
+sudo ./scripts/install.sh
+systemctl status tankwhisperer
+sudo journalctl -u tankwhisperer -n 40
+```
+
+The installer provisions a non-root GPIO service account and a unique password. Store that password securely and sign in at `http://<pi-ip>:8080`. Fresh installations need [calibration](calibration.md). On a trusted LAN, open TCP 8080 only to the intended client subnet. Set `TANK_PORT`, `TANK_BIND` or `TANK_GPIO_CHIP` in `/etc/tankwhisperer/service.env` and restart to apply changes. Use `/dev/gpiochipN` for chip paths.
+
+The read-only bearer token is in the restricted `/etc/tankwhisperer/credentials.json`. Enable unauthenticated reads in Settings only for a trusted isolated LAN. Keep credentials and tokens out of URLs and shell history. For HTTPS termination, keep the service on loopback and use a trusted reverse proxy or VPN. A systemd drop-in can add `--secure-cookie --trusted-proxy 127.0.0.1` for a loopback proxy to the service command when the browser accesses it exclusively over HTTPS. Configure the proxy to set `X-Forwarded-Proto` and `X-Forwarded-Host` itself and preserve the browser origin. Verify login and CSRF with your proxy.
+
+## Backup and upgrade
+
+The settings export contains configuration without passwords or tokens. For a complete backup, stop the service and copy `/etc/tankwhisperer` and `/var/lib/tankwhisperer` to restricted storage, then restart. An automated upgrade backs up configuration, SQLite data, the application and service unit under `/var/backups/tankwhisperer.*`.
+
+```sh
+git pull --ff-only
+sudo ./scripts/update.sh
+sudo systemctl status tankwhisperer
+```
+
+To recover configuration, stop the service, preserve the current files, copy a known-good configuration backup into place with ownership `tankwhisperer:tankwhisperer` and mode `0600`, then restart. An unreadable configuration with a readable last-known-good backup starts from the backup and reports recovery in diagnostics. If both are invalid, diagnostics report the error and a new valid configuration can be saved using the settings screen. Moving both files out of the config directory while stopped resets calibration. Review old history before resetting, as it retains the previous revisions.
+
+For password recovery, stop the service, move `credentials.json` to restricted backup storage, then run `sudo -u tankwhisperer /usr/bin/python3 -m tankwhisperer --init-credentials` from `/opt/tankwhisperer` before restarting. This also rotates the bearer token and session secret.
+
+Run `sudo ./scripts/uninstall.sh` to remove the service and application. Settings, credentials, history and the service account are preserved so they can be used after reinstalling.

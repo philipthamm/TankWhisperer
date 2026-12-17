@@ -1,0 +1,163 @@
+import os
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+from urllib.error import URLError
+from urllib.request import urlopen
+
+import pytest
+from playwright.sync_api import expect, sync_playwright
+
+SCREENSHOTS = Path(os.environ.get("TANK_SCREENSHOTS", "artifacts/screenshots"))
+
+
+@pytest.fixture
+def serve(tmp_path):
+    processes = []
+
+    def start(state):
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        base = f"http://127.0.0.1:{port}"
+        root = tmp_path / state
+        proc = subprocess.Popen(
+            [
+                sys.executable,
+                "-m",
+                "tankwhisperer",
+                "--demo",
+                "--demo-state",
+                state,
+                "--demo-time",
+                "1797520000",
+                "--port",
+                str(port),
+                "--config-dir",
+                str(root / "config"),
+                "--data-dir",
+                str(root / "data"),
+            ]
+        )
+        processes.append(proc)
+        for _ in range(160):
+            try:
+                with urlopen(base + "/api/v1/measurement", timeout=0.25) as response:
+                    if b'"last_attempt_at":"' in response.read():
+                        return base
+            except (URLError, TimeoutError):
+                if proc.poll() is not None:
+                    break
+            time.sleep(0.075)
+        pytest.fail(f"Demo server did not start ({state}).")
+
+    yield start
+    for proc in processes:
+        proc.terminate()
+        proc.wait(timeout=15)
+
+
+@pytest.fixture
+def browser():
+    with sync_playwright() as playwright:
+        instance = playwright.chromium.launch()
+        yield instance
+        instance.close()
+
+
+def capture(page, name):
+    SCREENSHOTS.mkdir(parents=True, exist_ok=True)
+    page.screenshot(
+        path=SCREENSHOTS / f"{name}.png", full_page=True, animations="disabled"
+    )
+
+
+def open_page(browser, base, width, path="/", scheme="light"):
+    context = browser.new_context(
+        viewport={"width": width, "height": 900}, color_scheme=scheme
+    )
+    external = []
+    context.route(
+        "**/*",
+        lambda route: (
+            route.continue_()
+            if route.request.url.startswith(base + "/")
+            else (external.append(route.request.url), route.abort())
+        ),
+    )
+    page = context.new_page()
+    page.goto(base + path)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    return page, external
+
+
+def test_screenshots_and_offline(browser, serve):
+    base = serve("normal")
+    for width, label in [(360, None), (390, "mobile"), (768, None), (1440, "desktop")]:
+        page, external = open_page(browser, base, width)
+        expect(page.locator("#volume")).to_have_text("1,875")
+        expect(page.locator("#fill-summary")).to_contain_text("62.5%")
+        expect(page.locator("#chart path")).to_have_count(1)
+        assert page.locator("#chart path").get_attribute("d").count("M") >= 3
+        page.keyboard.press("Tab")
+        expect(page.get_by_text("Skip to content")).to_be_focused()
+        page.evaluate("document.activeElement.blur()")
+        if label:
+            capture(page, f"dashboard-{label}")
+        page.get_by_role("link", name="Settings").click()
+        expect(page.get_by_label("Capacity")).to_have_value("3000")
+        expect(page.locator("#live-distance")).to_contain_text("750 mm")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        if label:
+            capture(page, f"settings-{label}")
+        if width == 390:
+            page.locator("#calibration").scroll_into_view_if_needed()
+            page.locator("#calibration").screenshot(
+                path=SCREENSHOTS / "calibration-mobile.png"
+            )
+        assert not external
+        page.context.close()
+    page, external = open_page(browser, base, 1440, "/history")
+    expect(page.locator("#chart path")).to_have_count(1)
+    page.get_by_label("Units").select_option("fill_percent")
+    expect(page.locator("#chart")).to_contain_text("%")
+    page.get_by_label("Units").select_option("volume_liters")
+    expect(page.locator("#chart")).to_contain_text(" L")
+    capture(page, "history-desktop")
+    page.goto(base + "/diagnostics")
+    expect(page.get_by_text("Clock synchronization")).to_be_visible()
+    capture(page, "diagnostics-desktop")
+    assert not external
+
+
+def test_states_and_validation(browser, serve):
+    for state, target in [
+        ("first-run", "Calibrate your tank"),
+        ("sensor-error", "Sensor timeout"),
+    ]:
+        base = serve(state)
+        page, external = open_page(browser, base, 390)
+        expect(page.get_by_text(target)).to_be_visible()
+        expect(page.locator("#volume")).to_have_text("—")
+        capture(page, state)
+        assert not external
+        page.context.close()
+    base = serve("normal")
+    page, _ = open_page(browser, base, 360, "/settings", "dark")
+    expect(page.get_by_label("Full reference")).to_have_value("300")
+    page.get_by_label("Full reference").fill("100")
+    page.get_by_role("button", name="Save settings").click()
+    expect(page.get_by_role("alert")).to_contain_text("inside the sensor range")
+    expect(page.get_by_label("Full reference")).to_have_attribute(
+        "aria-invalid", "true"
+    )
+    page.get_by_label("Full reference").fill("320")
+    page.get_by_role("button", name="Save settings").click()
+    expect(page.get_by_role("alert")).to_have_text("Settings saved.")
+    page.route("**/api/v1/measurement", lambda route: route.abort())
+    page.goto(base)
+    expect(
+        page.get_by_role("status").filter(has_text="Device data unavailable")
+    ).to_be_visible()

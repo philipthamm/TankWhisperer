@@ -1,0 +1,565 @@
+openapi: 3.0.3
+info:
+  title: TankWhisperer REST API
+  version: 1.0.0
+servers:
+- url: /api/v1
+paths:
+  /measurement:
+    get:
+      security: &id003
+      - administrator: []
+      - bearerRead: []
+      - {}
+      responses:
+        '200':
+          description: Latest reading, including failure states.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Measurement'
+              example:
+                status: ok
+                valid: true
+                stale: false
+                demo: false
+                distance_mm: 750.0
+                liquid_height_mm: 750.0
+                volume_liters: 1875.0
+                capacity_liters: 3000.0
+                fill_percent: 62.5
+                test_distance_mm: 750.0
+                tank_name: Workshop tank
+                measured_at: '2026-12-17T15:00:00Z'
+                last_attempt_at: '2026-12-17T15:00:00Z'
+                age_seconds: 42
+                config_revision: 1
+                quality:
+                  valid_samples: 7
+                  total_samples: 7
+                  clamped: false
+                  reason: null
+                  dispersion_mm: 8
+                  rejected: {}
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /health:
+    get:
+      security: []
+      responses:
+        '200':
+          description: Ready.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example:
+                running: true
+                operational: true
+        '503':
+          description: Running with no valid current reading.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example:
+                running: true
+                operational: false
+  /config:
+    get:
+      security: &id004
+      - administrator: []
+      responses:
+        '200':
+          description: Current non-secret configuration and revision.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfigState'
+              example:
+                config: &id001
+                  schema_version: 1
+                  tank:
+                    name: Workshop tank
+                    capacity_liters: 3000
+                    empty_distance_mm: 1500
+                    full_distance_mm: 300
+                  sensor:
+                    min_distance_mm: 250
+                    max_distance_mm: 4500
+                    temperature_c: 20
+                    samples_per_cycle: 7
+                    min_valid_samples: 4
+                    sample_spacing_ms: 100
+                    echo_timeout_ms: 60
+                    boundary_tolerance_mm: 10
+                  measurement:
+                    interval_seconds: 300
+                  history:
+                    enabled: true
+                    retention_days: 365
+                  access:
+                    lan_read: false
+                config_revision: 1
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      security: &id002
+      - administrator: []
+        csrfToken: []
+      parameters:
+      - name: If-Match
+        in: header
+        schema: &id005
+          type: integer
+        description: Expected configuration revision.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Config'
+            example: *id001
+      responses:
+        '200':
+          description: Configuration saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfigState'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Validation'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /measure:
+    post:
+      security: *id002
+      responses:
+        '202':
+          description: Measurement queued.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  queued: &id006
+                    type: boolean
+              example:
+                queued: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimit'
+  /history:
+    get:
+      security: *id003
+      parameters:
+      - name: from
+        in: query
+        schema:
+          type: integer
+        description: First Unix second, inclusive.
+      - name: to
+        in: query
+        schema:
+          type: integer
+        description: Last Unix second, inclusive.
+      - name: days
+        in: query
+        schema:
+          type: integer
+        description: Default range in days when from is omitted.
+      - name: limit
+        in: query
+        schema:
+          type: integer
+        description: Maximum rows, 1–1000.
+      - name: after
+        in: query
+        schema:
+          type: integer
+        description: Return rows with a higher row ID.
+      - name: mode
+        in: query
+        schema:
+          type: string
+        description: Use rows for pagination or chart for time buckets.
+      responses:
+        '200':
+          description: Bounded historical records.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistoryPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/Validation'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /history.csv:
+    get:
+      security: *id003
+      parameters:
+      - name: from
+        in: query
+        schema:
+          type: integer
+        description: First Unix second, inclusive.
+      - name: to
+        in: query
+        schema:
+          type: integer
+        description: Last Unix second, inclusive.
+      - name: days
+        in: query
+        schema:
+          type: integer
+        description: Default range in days when from is omitted.
+      - name: after
+        in: query
+        schema:
+          type: integer
+        description: Return rows with a higher row ID.
+      responses:
+        '200':
+          description: CSV with up to 10,000 rows.
+          headers:
+            Link:
+              description: Next page if available.
+              schema:
+                type: string
+          content:
+            text/csv:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/Validation'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /diagnostics:
+    get:
+      security: *id004
+      responses:
+        '200':
+          description: Device and sensor diagnostics.
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Measurement'
+                - type: object
+                  properties:
+                    version:
+                      type: string
+                    sensor:
+                      type: object
+                    clock_sync:
+                      type: string
+                    uptime_seconds: *id005
+                    available_disk_bytes: &id007
+                      type: number
+                      nullable: true
+                    recent_logs:
+                      type: array
+                      items:
+                        type: object
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+components:
+  schemas:
+    Measurement:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - not_configured
+          - initializing
+          - ok
+          - sensor_timeout
+          - out_of_range
+          - unstable
+          - hardware_error
+          - stale
+          - demo
+        valid: *id006
+        stale: *id006
+        demo: *id006
+        distance_mm: *id007
+        liquid_height_mm: *id007
+        volume_liters: *id007
+        capacity_liters: *id007
+        fill_percent: *id007
+        test_distance_mm: *id007
+        age_seconds: *id007
+        tank_name:
+          type: string
+        measured_at: &id008
+          type: string
+          format: date-time
+          nullable: true
+        last_attempt_at: *id008
+        config_revision: *id005
+        quality:
+          $ref: '#/components/schemas/Quality'
+    Quality:
+      type: object
+      properties:
+        valid_samples: *id005
+        total_samples: *id005
+        clamped: *id006
+        reason:
+          type: string
+          nullable: true
+        dispersion_mm: *id007
+        rejected:
+          type: object
+          additionalProperties: *id005
+    Config:
+      type: object
+      required:
+      - schema_version
+      - tank
+      - sensor
+      - measurement
+      - history
+      - access
+      properties:
+        schema_version:
+          type: integer
+          enum:
+          - 1
+        tank:
+          type: object
+          additionalProperties: false
+          required:
+          - name
+          - capacity_liters
+          - empty_distance_mm
+          - full_distance_mm
+          properties:
+            name:
+              type: string
+            capacity_liters:
+              type: number
+              nullable: true
+            empty_distance_mm:
+              type: number
+              nullable: true
+            full_distance_mm:
+              type: number
+              nullable: true
+        sensor:
+          type: object
+          additionalProperties: false
+          required:
+          - min_distance_mm
+          - max_distance_mm
+          - temperature_c
+          - samples_per_cycle
+          - min_valid_samples
+          - sample_spacing_ms
+          - echo_timeout_ms
+          - boundary_tolerance_mm
+          properties:
+            min_distance_mm:
+              type: integer
+            max_distance_mm:
+              type: integer
+            temperature_c:
+              type: number
+            samples_per_cycle:
+              type: integer
+            min_valid_samples:
+              type: integer
+            sample_spacing_ms:
+              type: integer
+            echo_timeout_ms:
+              type: integer
+            boundary_tolerance_mm:
+              type: integer
+        measurement:
+          type: object
+          additionalProperties: false
+          required:
+          - interval_seconds
+          properties:
+            interval_seconds:
+              type: integer
+        history:
+          type: object
+          additionalProperties: false
+          required:
+          - enabled
+          - retention_days
+          properties:
+            enabled:
+              type: boolean
+            retention_days:
+              type: integer
+        access:
+          type: object
+          additionalProperties: false
+          required:
+          - lan_read
+          properties:
+            lan_read:
+              type: boolean
+      additionalProperties: false
+    ConfigState:
+      type: object
+      properties:
+        config:
+          $ref: '#/components/schemas/Config'
+        config_revision: *id005
+    Health:
+      type: object
+      properties:
+        running: *id006
+        operational: *id006
+    HistoryRecord:
+      type: object
+      properties:
+        id: *id005
+        epoch: *id005
+        measured_at: *id008
+        distance_mm:
+          type: number
+        liquid_height_mm:
+          type: number
+        volume_liters:
+          type: number
+        fill_percent:
+          type: number
+        dispersion_mm:
+          type: number
+        valid_samples: *id005
+        total_samples: *id005
+        clamped: *id005
+        config_revision: *id005
+        interval_seconds: *id005
+    HistoryPage:
+      type: object
+      properties:
+        samples:
+          type: array
+          items:
+            $ref: '#/components/schemas/HistoryRecord'
+        from: *id005
+        to: *id005
+        next_after:
+          type: integer
+          nullable: true
+    Error:
+      type: object
+      required:
+      - error
+      properties:
+        error:
+          type: object
+          required:
+          - code
+          - message
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            field:
+              type: string
+  securitySchemes:
+    administrator:
+      type: apiKey
+      in: cookie
+      name: session
+    csrfToken:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+    bearerRead:
+      type: http
+      scheme: bearer
+  responses:
+    Unauthorized:
+      description: Authentication is required.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: unauthorized
+              message: Authentication is required.
+    Forbidden:
+      description: The form token is missing or invalid.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: csrf
+              message: The form token is missing or invalid.
+    Invalid:
+      description: Malformed JSON.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: invalid_json
+              message: Malformed JSON.
+    Conflict:
+      description: Settings changed. Reload before saving.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: revision_conflict
+              message: Settings changed. Reload before saving.
+    Validation:
+      description: Check the submitted values.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: validation
+              message: Check the submitted values.
+    RateLimit:
+      description: Wait ten seconds between requests.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: rate_limit
+              message: Wait ten seconds between requests.
+    Unavailable:
+      description: History storage is unavailable.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: history_unavailable
+              message: History storage is unavailable.

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-title"><h1 id="tank-name">Dashboard</h1><span class="status" id="status" role="status">Connecting</span></div>
+<section id="first-run" class="panel setup" hidden>
+  <h2>Calibrate your tank</h2>
+  <p>Enter the distances from the probe to your full and empty reference planes and the capacity between them.</p>
+  <a class="button" href="/settings#calibration">Open calibration</a>
+</section>
+<section class="panel hero" id="reading" aria-label="Current measurement">
+  <svg class="tank" viewBox="0 0 170 190" role="img" aria-labelledby="tank-title">
+    <title id="tank-title">Tank fill illustration</title>
+    <defs><clipPath id="tank-interior"><rect x="25" y="23" width="120" height="143" rx="8"/></clipPath></defs>
+    <rect class="tank-body" x="21" y="19" width="128" height="151" rx="13"/>
+    <g clip-path="url(#tank-interior)">
+      <rect id="tank-fill" class="tank-fill" x="25" y="166" width="120" height="0"/>
+      <path class="tank-grid" d="M25 51h120M25 80h120M25 109h120M25 138h120"/>
+      <path id="tank-surface" class="tank-surface" d="M25 0 H145" visibility="hidden"/>
+    </g>
+    <path class="tank-outline" d="M36 170v9m98-9v9M66 19V9h38v10m-19 8v9"/>
+    <path class="tank-sonar" d="M73 40q12 11 24 0m-20 8q8 6 16 0"/>
+  </svg>
+  <div class="reading">
+    <div class="volume"><span id="volume">—</span> <small>L</small></div>
+    <p id="fill-summary">Waiting for measurement</p>
+    <dl><div><dt>Distance</dt><dd id="distance">—</dd></div><div><dt>Liquid height</dt><dd id="height">—</dd></div><div><dt>Updated</dt><dd id="updated">—</dd></div></dl>
+    <p id="reading-note" class="muted" hidden></p>
+  </div>
+</section>
+<section class="panel history-panel" aria-labelledby="history-title">
+  <div class="section-title"><h2 id="history-title">History</h2><a href="/history">View history</a></div>
+  {% set days = [7, 30] %}
+  {% include "chart.html" %}
+</section>
+{% endblock %}

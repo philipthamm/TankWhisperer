@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="470" viewBox="0 0 860 470" role="img" aria-labelledby="title">
+  <title id="title">Conceptual rectangular tank cross-section</title>
+  <rect width="860" height="470" rx="20" fill="#f5f7f9"/>
+  <rect x="72" y="155" width="570" height="248" rx="12" fill="#fff" stroke="#526579" stroke-width="3"/>
+  <path d="M74 300H640V391q0 10-10 10H85q-11 0-11-10Z" fill="#9adbd5"/>
+  <path d="M355 173l-90 127h180z" fill="#e6f4f3" stroke="#087f83" stroke-dasharray="6 4"/>
+  <path d="M74 239h566m-566 139h566" stroke="#526579" stroke-dasharray="8 5"/>
+  <path d="M74 300h566" stroke="#087f83" stroke-width="3"/>
+  <rect x="280" y="77" width="150" height="45" rx="7" fill="#152638"/>
+  <path d="M355 122v34" stroke="#152638" stroke-width="4"/>
+  <rect x="332" y="150" width="46" height="26" rx="5" fill="#087f83"/>
+  <path d="M293 177v32h125v-32" fill="#ffebc8" opacity=".85"/>
+  <path d="M663 176v63m24-63v202m-28-197 4-5 4 5m-8 53 4 5 4-5m16-53 4-5 4 5m-8 192 4 5 4-5" fill="none" stroke="#087f83" stroke-width="2"/>
+  <g font-family="sans-serif" fill="#152638" font-size="17">
+    <text x="31" y="43" font-size="25" font-weight="bold">Rectangular tank reference planes</text>
+    <text x="298" y="105" fill="#fff">Electronics</text><text x="448" y="102">Outside tank</text>
+    <text x="390" y="173">Probe face</text><text x="307" y="201">Blind zone</text>
+    <text x="103" y="232">Full reference plane</text><text x="103" y="289">Liquid surface</text>
+    <text x="319" y="265">Sound beam</text><text x="103" y="368">Empty reference plane</text>
+    <text x="702" y="216">Full distance</text><text x="702" y="344">Empty distance</text>
+    <text x="31" y="440">Conceptual diagram. Obtain installation approval independently before any tank deployment.</text>
+  </g>
+</svg>

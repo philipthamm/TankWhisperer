@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tankwhisperer"
+version = "0.1.0"
+description = "Local liquid tank monitoring"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = ["Flask>=3.1,<4", "waitress>=3.0.2,<4"]
+
+[tool.setuptools.packages.find]
+include = ["tankwhisperer*"]
+
+[tool.setuptools.package-data]
+tankwhisperer = ["templates/*.html", "static/*", "static/css/*", "static/js/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/unit", "tests/integration"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]

@@ -1,0 +1,130 @@
+name: CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: pip install -r requirements-ci.txt
+      - run: |
+          ruff format --check .
+          ruff check .
+          python -m compileall -q tankwhisperer
+          shellcheck scripts/*.sh
+      - name: Check GitHub Actions syntax
+        run: |
+          archive=actionlint_1.7.12_linux_amd64.tar.gz
+          curl --fail --silent --show-error --location --output "$archive" "https://github.com/rhysd/actionlint/releases/download/v1.7.12/$archive"
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $archive" | sha256sum --check
+          tar -xzf "$archive" actionlint
+          ./actionlint
+
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.13', '3.14']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -r requirements-ci.txt
+      - run: pip install --no-deps --no-build-isolation -e .
+      - run: pytest --cov=tankwhisperer --cov-report=term-missing --cov-report=xml:artifacts/coverage.xml --cov-fail-under=80 --junitxml=artifacts/junit.xml
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: tests-${{ matrix.python }}
+          path: artifacts
+          retention-days: 7
+
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: pip install -r requirements-ci.txt
+      - run: pip install --no-deps --no-build-isolation -e .
+      - run: python -m playwright install --with-deps chromium
+      - run: pytest tests/browser/test_ui.py --junitxml=artifacts/browser.xml
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: browser
+          path: artifacts
+          retention-days: 7
+
+  docs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: pip install -r requirements-ci.txt
+      - run: pip install --no-deps --no-build-isolation -e .
+      - run: python scripts/check_docs.py
+
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: pip install -r requirements-ci.txt
+      - run: python -m build --no-isolation
+      - run: twine check --strict dist/*
+      - run: |
+          python -m venv "$RUNNER_TEMP/tank-package"
+          "$RUNNER_TEMP/tank-package/bin/pip" install -c requirements-ci.txt dist/*.whl
+          "$RUNNER_TEMP/tank-package/bin/pip" check
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/tank-package/bin/python" -m tankwhisperer --demo --port 8089 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-all-errors --retry-delay 1 --max-time 2 --fail --silent --show-error http://127.0.0.1:8089/api/v1/health
+          curl --fail --silent http://127.0.0.1:8089/ | grep -q TankWhisperer
+
+  ci-required:
+    if: always()
+    needs: [lint, test, browser, docs, package]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require all checks to succeed
+        env:
+          LINT: ${{ needs.lint.result }}
+          TEST: ${{ needs.test.result }}
+          BROWSER: ${{ needs.browser.result }}
+          DOCS: ${{ needs.docs.result }}
+          PACKAGE: ${{ needs.package.result }}
+        run: |
+          for result in "$LINT" "$TEST" "$BROWSER" "$DOCS" "$PACKAGE"; do
+            test "$result" = success || exit 1
+          done

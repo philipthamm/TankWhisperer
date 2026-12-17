@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-label="TankWhisperer">
+  <rect width="1280" height="640" rx="30" fill="#e6f4f3"/><path d="M95 480H1185" stroke="#087f83" opacity=".35"/>
+  <g transform="translate(115 240) scale(2.4)"><rect x="3" y="3" width="58" height="58" rx="14" fill="#087f83"/>
+  <g fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round">
+    <rect x="16" y="13" width="32" height="38" rx="6"/>
+    <path d="M17 38h30M24 23q8 8 16 0m-12 8q4 4 8 0"/>
+  </g></g>
+  <g fill="#152638" font-family="sans-serif" font-weight="700"><text x="306" y="318" font-size="82">TankWhisperer</text><text x="310" y="380" font-size="35" fill="#526579" font-weight="400">Local liquid tank monitoring.</text></g>
+</svg>
