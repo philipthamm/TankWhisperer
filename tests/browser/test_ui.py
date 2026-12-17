@@ -1,4 +1,5 @@
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -120,10 +121,30 @@ def test_screenshots_and_offline(browser, serve):
         page.get_by_role("link", name="Settings").click()
         expect(page.get_by_label("Capacity")).to_have_value("3000")
         expect(page.locator("#live-distance")).to_contain_text("750 mm")
+        expect(page.locator("#calibration-echo")).to_be_visible()
+        expect(page.locator("#calibration-blind-distance")).to_have_text(
+            "Blind zone: 0–250 mm"
+        )
+        expect(page.locator("#calibration-span")).to_have_text(
+            "Reference span: 1,200 mm"
+        )
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        markers = [
+            page.locator(f"#calibration-{name}").get_attribute("transform")
+            for name in ("full", "echo", "empty")
+        ]
+        heights = [float(transform.split()[-1].rstrip(")")) for transform in markers]
+        full_y, echo_y, empty_y = heights
+        assert (echo_y - full_y) / (empty_y - full_y) == pytest.approx(
+            (750 - 300) / (1500 - 300)
+        )
         if label:
             capture(page, f"settings-{label}")
         if width == 390:
+            page.get_by_label("Full reference").focus()
+            expect(page.locator("#calibration-full")).to_have_class(
+                re.compile(r"\bis-editing\b")
+            )
             page.locator("#calibration").scroll_into_view_if_needed()
             page.locator("#calibration").screenshot(
                 path=SCREENSHOTS / "calibration-mobile.png"
@@ -152,11 +173,40 @@ def test_states_and_validation(browser, serve):
         expect(page.get_by_text(target)).to_be_visible()
         expect(page.locator("#volume")).to_have_text("—")
         capture(page, state)
+        page.goto(base + "/settings")
+        expect(page.get_by_role("button", name="Save settings")).to_be_enabled()
+        if state == "first-run":
+            expect(page.locator("#calibration-full")).to_be_hidden()
+            expect(page.locator("#calibration-empty")).to_be_hidden()
+            expect(page.locator("#calibration-echo")).to_be_visible()
+        else:
+            expect(page.locator("#live-distance")).to_contain_text("No valid echo")
+            expect(page.locator("#calibration-echo")).to_be_hidden()
         assert not external
     base = serve("normal")
     page, _ = open_page(browser, base, 360, "/settings", "dark")
-    expect(page.get_by_label("Full reference")).to_have_value("300")
-    page.get_by_label("Full reference").fill("100")
+    full_input = page.get_by_label("Full reference")
+    full_marker = page.locator("#calibration-full")
+    empty_marker = page.locator("#calibration-empty")
+    expect(full_input).to_have_value("300")
+    full_transform = full_marker.get_attribute("transform")
+    full_input.fill("400")
+    expect(full_marker).to_have_class(re.compile(r"\bis-editing\b"))
+    expect(full_marker).not_to_have_attribute("transform", full_transform)
+    expect(page.locator("#calibration-span")).to_have_text("Reference span: 1,100 mm")
+    expect(
+        page.locator(".reference-field[data-reference=full] .reference-draft")
+    ).to_be_visible()
+    page.get_by_label("Empty reference").focus()
+    expect(empty_marker).to_have_class(re.compile(r"\bis-editing\b"))
+    expect(full_marker).not_to_have_class(re.compile(r"\bis-editing\b"))
+    expect(
+        page.locator(".reference-field[data-reference=full] .reference-draft")
+    ).to_be_visible()
+    full_input.fill("")
+    expect(full_marker).to_be_hidden()
+    full_input.fill("100")
+    expect(page.locator("#preview")).to_contain_text("inside the sensor blind zone")
     page.get_by_role("button", name="Save settings").click()
     expect(page.get_by_role("alert")).to_contain_text("inside the sensor range")
     expect(page.get_by_label("Full reference")).to_have_attribute(
@@ -165,6 +215,9 @@ def test_states_and_validation(browser, serve):
     page.get_by_label("Full reference").fill("320")
     page.get_by_role("button", name="Save settings").click()
     expect(page.get_by_role("alert")).to_have_text("Settings saved.")
+    expect(
+        page.locator(".reference-field[data-reference=full] .reference-draft")
+    ).to_be_hidden()
     page.route("**/api/v1/measurement", lambda route: route.abort())
     page.goto(base)
     expect(

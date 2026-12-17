@@ -66,11 +66,11 @@ function dashboard(data) {
     `Tank fill ${number(data.fill_percent, "%")}`;
 }
 
-function svg(tag, attributes, label) {
+function svg(tag, attributes, label, parent = byId("chart")) {
   const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
   for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
   if (label) node.textContent = label;
-  byId("chart").append(node);
+  parent.append(node);
 }
 
 let days = 7;
@@ -168,15 +168,94 @@ function setFields(values) {
   }
 }
 
+const references = ["full", "empty"];
+const probeFaceY = 92;
+const scaleBottomY = 308;
+
+function distanceForDiagram(value) {
+  return Number.isFinite(value) && value > 0 && value <= 8000 ? value : null;
+}
+
+function calibrationDiagram(tank, sensor) {
+  const full = distanceForDiagram(tank.full_distance_mm);
+  const empty = distanceForDiagram(tank.empty_distance_mm);
+  const blind = distanceForDiagram(sensor.min_distance_mm);
+  const echo = distanceForDiagram(latest?.test_distance_mm);
+  const span = byId("calibration-span");
+  span.hidden = full == null || empty == null || empty <= full;
+  span.textContent = span.hidden ? "" : `Reference span: ${number(empty - full, " mm")}`;
+
+  const deepest = Math.max(500, full, empty, blind, echo,
+    distanceForDiagram(saved?.tank.empty_distance_mm));
+  const magnitude = 10 ** Math.floor(Math.log10(deepest / 4));
+  const step = [1, 2, 2.5, 5, 10].find((factor) => factor * magnitude >= deepest / 4) * magnitude;
+  const scale = Math.ceil(deepest / step) * step;
+  const position = (distance) => probeFaceY + (scaleBottomY - probeFaceY) * distance / scale;
+  const ruler = byId("calibration-ruler");
+  if (ruler.dataset.scale !== String(scale) || ruler.dataset.step !== String(step)) {
+    ruler.dataset.scale = scale;
+    ruler.dataset.step = step;
+    ruler.replaceChildren();
+    for (let distance = 0; distance <= scale; distance += step) {
+      const y = position(distance);
+      svg("path", { d: `M45 ${y}h9` }, "", ruler);
+      svg("text", { x: 41, y: y + 4 }, String(distance), ruler);
+    }
+  }
+
+  const blindZone = byId("calibration-blind-zone");
+  blindZone.toggleAttribute("hidden", blind == null);
+  blindZone.setAttribute("height", position(blind) - probeFaceY);
+  const blindDistance = byId("calibration-blind-distance");
+  blindDistance.hidden = blind == null;
+  blindDistance.textContent = blind == null ? "" : `Blind zone: 0–${number(blind, " mm")}`;
+
+  for (const [reference, x, distance] of [["full", 320, full], ["empty", 369, empty]]) {
+    const marker = byId(`calibration-${reference}`);
+    const dimension = byId(`calibration-${reference}-dimension`);
+    const y = position(distance);
+    marker.toggleAttribute("hidden", distance == null);
+    dimension.toggleAttribute("hidden", distance == null);
+    marker.setAttribute("transform", `translate(0 ${y})`);
+    marker.querySelector(".reference-ticks").setAttribute("d", `M287 0H${x}`);
+    dimension.setAttribute("d", `M${x - 5} ${probeFaceY}h10 M${x} ${probeFaceY}V${y}`);
+    const draft = form.querySelector(`.reference-field[data-reference="${reference}"] .reference-draft`);
+    draft.hidden = !saved || tank[`${reference}_distance_mm`] === saved.tank[`${reference}_distance_mm`];
+  }
+
+  const point = byId("calibration-echo");
+  point.toggleAttribute("hidden", echo == null);
+  point.setAttribute("transform", `translate(0 ${position(echo)})`);
+  byId("calibration-description").textContent =
+    `Distances from the probe face. Full: ${number(full, " mm")}. Empty: ${number(empty, " mm")}. ` +
+    `Blind zone: ${number(blind, " mm")}. Latest echo: ${number(echo, " mm")}.`;
+}
+
+function markReference(input) {
+  const active = input.closest(".reference-field")?.dataset.reference;
+  for (const reference of references) {
+    for (const marker of byId("calibration").querySelectorAll(`[data-reference="${reference}"]`)) {
+      marker.classList.toggle("is-editing", reference === active);
+    }
+  }
+}
+
 function preview() {
-  const tank = formValue().tank;
-  const minimum = formValue().sensor.min_distance_mm;
+  const { tank, sensor } = formValue();
+  const full = distanceForDiagram(tank.full_distance_mm);
+  const empty = distanceForDiagram(tank.empty_distance_mm);
+  const minimum = distanceForDiagram(sensor.min_distance_mm);
+  calibrationDiagram(tank, sensor);
   let message = "";
-  if (tank.full_distance_mm != null && minimum != null && tank.full_distance_mm - minimum < 50) {
+  if (full != null && minimum != null && full < minimum) {
+    message = "Full reference is inside the sensor blind zone. ";
+  } else if (full != null && minimum != null && full - minimum < 50) {
     message = "Full reference is close to the sensor blind zone. Verify the margin on the bench. ";
   }
-  if (tank.capacity_liters > 0 && tank.empty_distance_mm > tank.full_distance_mm && latest?.test_distance_mm != null) {
-    const fraction = (tank.empty_distance_mm - latest.test_distance_mm) / (tank.empty_distance_mm - tank.full_distance_mm);
+  if (full != null && empty != null && empty <= full) {
+    message += "The empty reference must be farther from the probe than the full reference.";
+  } else if (tank.capacity_liters > 0 && full != null && empty != null && latest?.test_distance_mm != null) {
+    const fraction = (empty - latest.test_distance_mm) / (empty - full);
     message += fraction >= 0 && fraction <= 1 ?
       `Preview at current distance: ${number(tank.capacity_liters * fraction, " L")} · ${number(100 * fraction, "%")} full.` :
       "Current test distance is outside these references.";
@@ -186,7 +265,9 @@ function preview() {
 
 function settingsReading(data) {
   latest = data;
-  byId("live-distance").textContent = `Test distance: ${number(data.test_distance_mm, " mm")} · ${quality(data)}`;
+  byId("live-distance").textContent = data.test_distance_mm != null ?
+    `Latest echo: ${number(data.test_distance_mm, " mm")} · ${quality(data)}` :
+    data.last_attempt_at ? `No valid echo · ${quality(data)}` : "Waiting for a test reading.";
   preview();
 }
 
@@ -197,12 +278,15 @@ async function setupSettings() {
     revision = response.config_revision;
     saved = response.config;
     setFields(saved);
+    preview();
     byId("save-settings").disabled = false;
   } catch (failure) {
     error.textContent = failure.message;
     return;
   }
   form.addEventListener("input", () => { dirty = true; preview(); });
+  form.addEventListener("focusin", (event) => markReference(event.target));
+  form.addEventListener("focusout", (event) => markReference(event.relatedTarget || form));
   window.addEventListener("beforeunload", (event) => {
     if (dirty) { event.preventDefault(); event.returnValue = true; }
   });
@@ -224,6 +308,7 @@ async function setupSettings() {
         return current[section][key] !== saved[section][key];
       });
       error.textContent = "Settings saved.";
+      preview();
       await poll();
     } catch (failure) {
       const input = form.elements.namedItem(failure.field);
