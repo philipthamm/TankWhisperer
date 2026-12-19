@@ -111,6 +111,8 @@ def test_live_view_starts_and_stops_with_navigation(browser, serve):
     page.get_by_role("navigation").get_by_role("link", name="Live View").click()
     expect(page.locator("#live-status")).to_have_text("Receiving echoes")
     expect(page.locator("#live-value")).to_have_text(re.compile(r"7[45][0-9] mm"))
+    expect(page.locator("#live-fill")).to_have_text(re.compile(r"62(\.\d)?%"))
+    expect(page.locator("#live-volume")).to_have_text(re.compile(r"1,8[6-8][0-9] L"))
     expect(page.locator("#live-dot")).to_be_visible()
     expect(page.locator("#live-trace")).to_have_attribute("d", re.compile(r" L"))
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -121,6 +123,8 @@ def test_live_view_starts_and_stops_with_navigation(browser, serve):
     failure, external = open_page(browser, serve("sensor-error"), 390, "/live", "dark")
     expect(failure.locator("#live-status")).to_have_text("No echo")
     expect(failure.locator("#live-value")).to_have_text("—")
+    expect(failure.locator("#live-fill")).to_have_text("—")
+    expect(failure.locator("#live-volume")).to_have_text("—")
     expect(failure.locator("#live-dot")).to_be_hidden()
     assert not external
 

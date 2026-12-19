@@ -176,11 +176,15 @@ def test_live_echoes_do_not_replace_normal_readings(tmp_path):
     mock = MockSensor()
     monitor = Monitor(store, history, lambda: mock)
 
-    def wait_for_echo(status):
+    def wait_for_echo(status, level_status=None):
         deadline = time.monotonic() + 4
         while time.monotonic() < deadline:
             reading = monitor.request_live_reading()
-            if reading and reading["status"] == status:
+            if (
+                reading
+                and reading["status"] == status
+                and reading["level_status"] == level_status
+            ):
                 return reading
             time.sleep(0.02)
         pytest.fail(f"Expected a live reading with status {status}.")
@@ -189,12 +193,30 @@ def test_live_echoes_do_not_replace_normal_readings(tmp_path):
     try:
         await_report(monitor, lambda report: report["valid"])
         snapshot = monitor.snapshot
-        assert wait_for_echo("ok")["distance_mm"] == 746
+        live = wait_for_echo("ok", "ok")
+        assert live["distance_mm"] == 746
+        assert live["fill_percent"] == pytest.approx((1500 - 746) / 12)
+        assert live["volume_liters"] == pytest.approx((1500 - 746) * 2.5)
         mock.fail = True
-        assert wait_for_echo("sensor_timeout")["distance_mm"] is None
+        failed = wait_for_echo("sensor_timeout")
+        assert (
+            failed["distance_mm"]
+            is failed["fill_percent"]
+            is failed["volume_liters"]
+            is None
+        )
         assert monitor.snapshot is snapshot
         assert len(history.rows(0, int(time.time()) + 1, 100)) == 1
         assert monitor.queue()
         await_report(monitor, lambda report: report["status"] == "sensor_timeout")
+        mock.fail = False
+        config = configuration()
+        config["tank"]["full_distance_mm"] = 850
+        assert monitor.change(config) == 2
+        outside = wait_for_echo("ok", "out_of_range")
+        assert outside["distance_mm"] is not None
+        assert outside["fill_percent"] is outside["volume_liters"] is None
+        assert monitor.change(DEFAULT) == 3
+        assert wait_for_echo("ok", "not_configured")["fill_percent"] is None
     finally:
         monitor.close()

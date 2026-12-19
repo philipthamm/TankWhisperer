@@ -52,6 +52,17 @@ def read_distance(sensor: Sensor, config):
     return distance, "ok"
 
 
+def calculate_level(distance, config):
+    tank = config["tank"]
+    return calculate(
+        distance,
+        tank["full_distance_mm"],
+        tank["empty_distance_mm"],
+        tank["capacity_liters"],
+        config["sensor"]["boundary_tolerance_mm"],
+    )
+
+
 def burst(sensor: Sensor, config, stop):
     readings = []
     rejected = Counter()
@@ -200,13 +211,7 @@ class Monitor:
         tank = config["tank"]
         if distance is not None and tank["capacity_liters"] is not None:
             try:
-                result = calculate(
-                    distance,
-                    tank["full_distance_mm"],
-                    tank["empty_distance_mm"],
-                    tank["capacity_liters"],
-                    config["sensor"]["boundary_tolerance_mm"],
-                )
+                result = calculate_level(distance, config)
             except ValueError:
                 quality = Quality(**{**asdict(quality), "reason": "out_of_range"})
             else:
@@ -340,11 +345,24 @@ class Monitor:
                 if sensor is not None:
                     sensor.close()
                     sensor = None
+        level = level_status = None
+        if distance is not None:
+            if config["tank"]["capacity_liters"] is None:
+                level_status = "not_configured"
+            else:
+                try:
+                    level = calculate_level(distance, config)
+                    level_status = "ok"
+                except ValueError:
+                    level_status = "out_of_range"
         with self.condition:
             if revision == self.revision:
                 self.live_reading = {
                     "sample_id": time.monotonic(),
                     "distance_mm": round(distance, 2) if distance is not None else None,
                     "status": status,
+                    "fill_percent": level.fill_percent if level else None,
+                    "volume_liters": level.volume_liters if level else None,
+                    "level_status": level_status,
                 }
         return sensor

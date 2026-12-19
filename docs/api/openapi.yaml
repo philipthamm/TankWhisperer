@@ -90,7 +90,7 @@ paths:
                   reading:
                     type: object
                     nullable: true
-                    required: [sample_id, distance_mm, status]
+                    required: [sample_id, distance_mm, status, fill_percent, volume_liters, level_status]
                     properties:
                       sample_id:
                         type: number
@@ -101,6 +101,16 @@ paths:
                       status:
                         type: string
                         enum: [ok, sensor_timeout, out_of_range, hardware_error]
+                      fill_percent:
+                        type: number
+                        nullable: true
+                      volume_liters:
+                        type: number
+                        nullable: true
+                      level_status:
+                        type: string
+                        nullable: true
+                        enum: [ok, not_configured, out_of_range, null]
         '401':
           description: Settings access required.
         '403':

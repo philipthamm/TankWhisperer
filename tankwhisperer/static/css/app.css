@@ -71,6 +71,9 @@ button:disabled { opacity: .6; cursor: default; }
 .chart-revision { stroke: var(--warn); stroke-dasharray: 4 4; }
 .live-header { display: flex; justify-content: space-between; align-items: flex-start; gap: .6rem; }
 .live-header .status { flex-shrink: 0; max-width: 46%; }
+.live-level { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.live-level div { display: block; }
+.live-level dd { font-size: clamp(1.2rem, 3.5vw, 1.65rem); font-variant-numeric: tabular-nums; }
 #live-chart { display: block; width: 100%; height: clamp(200px, 42vw, 350px); margin-block: .8rem .35rem; }
 #live-chart .chart-label { font-size: 12px; }
 fieldset { min-width: 0; }

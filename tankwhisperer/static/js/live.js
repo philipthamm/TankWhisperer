@@ -5,6 +5,9 @@ const grid = byId("live-grid");
 const trace = byId("live-trace");
 const dot = byId("live-dot");
 const readout = byId("live-value");
+const fill = byId("live-fill");
+const volume = byId("live-volume");
+const levelNote = byId("live-level-note");
 const indicator = byId("live-status");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const windowMs = 20000;
@@ -75,7 +78,7 @@ function animate(now) {
   frame = requestAnimationFrame(animate);
 }
 
-function showReading(status, distance = null) {
+function showReading(status, reading) {
   const label = {
     ok: "Receiving echoes",
     sensor_timeout: "No echo",
@@ -89,7 +92,15 @@ function showReading(status, distance = null) {
     indicator.textContent = label;
     indicator.classList.toggle("warning", status !== "ok");
   }
-  readout.textContent = number(distance, " mm");
+  readout.textContent = number(reading?.distance_mm, " mm");
+  fill.textContent = number(reading?.fill_percent, "%");
+  volume.textContent = number(reading?.volume_liters, " L");
+  const reason = {
+    not_configured: "Save a tank calibration to see the fill level.",
+    out_of_range: "Echo outside the calibrated range.",
+  }[reading?.level_status] || "";
+  levelNote.hidden = !reason;
+  levelNote.textContent = reason;
 }
 
 function gap(now) {
@@ -110,7 +121,7 @@ async function sample(session) {
       lastReading = reading.sample_id;
       lastSampleAt = now;
       samples.push({ at: now, distance: reading.distance_mm });
-      showReading(reading.status, reading.distance_mm);
+      showReading(reading.status, reading);
     } else if (now - lastSampleAt >= staleMs) {
       gap(now);
       showReading("waiting");
