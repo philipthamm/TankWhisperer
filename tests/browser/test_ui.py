@@ -105,6 +105,26 @@ def open_page(browser, base, width, path="/", scheme="light"):
     return page, external
 
 
+def test_live_view_starts_and_stops_with_navigation(browser, serve):
+    base = serve("normal")
+    page, external = open_page(browser, base, 320, "/settings")
+    page.get_by_role("navigation").get_by_role("link", name="Live View").click()
+    expect(page.locator("#live-status")).to_have_text("Receiving echoes")
+    expect(page.locator("#live-value")).to_have_text(re.compile(r"7[45][0-9] mm"))
+    expect(page.locator("#live-dot")).to_be_visible()
+    expect(page.locator("#live-trace")).to_have_attribute("d", re.compile(r" L"))
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.get_by_role("link", name="Tank calibration").click()
+    expect(page).to_have_url(base + "/settings#calibration")
+    assert not external
+
+    failure, external = open_page(browser, serve("sensor-error"), 390, "/live", "dark")
+    expect(failure.locator("#live-status")).to_have_text("No echo")
+    expect(failure.locator("#live-value")).to_have_text("—")
+    expect(failure.locator("#live-dot")).to_be_hidden()
+    assert not external
+
+
 def test_screenshots_and_offline(browser, serve):
     base = serve("normal")
     for width, label in [(360, None), (390, "mobile"), (768, None), (1440, "desktop")]:

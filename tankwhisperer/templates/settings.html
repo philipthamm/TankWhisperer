@@ -3,7 +3,7 @@
 <label>{{ label }} <span class="unit">{{ unit }}</span><input type="number" step="{{ step }}" name="{{ key }}" aria-describedby="field-error" required></label>
 {% endmacro %}
 {% block content %}
-<div class="page-title"><h1>Settings</h1><a href="#calibration">Calibration</a></div>
+<div class="page-title"><h1>Settings</h1><div class="chart-toolbar"><a href="#calibration">Calibration</a><a href="/live">Live View</a></div></div>
 <form id="settings-form">
 <fieldset class="panel settings-panel" id="calibration">
   <legend>Tank calibration</legend>

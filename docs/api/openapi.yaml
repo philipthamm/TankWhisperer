@@ -66,6 +66,45 @@ paths:
               example:
                 running: true
                 operational: false
+  /live:
+    post:
+      description: Request a live echo and return the most recent shared live result, if available. Requires settings access and a CSRF token.
+      security:
+      - administrator: []
+      - {}
+      parameters:
+      - in: header
+        name: X-CSRF-Token
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: A recent live reading, or null while waiting for one.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reading]
+                properties:
+                  reading:
+                    type: object
+                    nullable: true
+                    required: [sample_id, distance_mm, status]
+                    properties:
+                      sample_id:
+                        type: number
+                        description: Opaque identifier for detecting duplicate readings.
+                      distance_mm:
+                        type: number
+                        nullable: true
+                      status:
+                        type: string
+                        enum: [ok, sensor_timeout, out_of_range, hardware_error]
+        '401':
+          description: Settings access required.
+        '403':
+          description: CSRF validation failed.
   /config:
     get:
       description: A passwordless request is accepted when the installation enables passwordless settings.

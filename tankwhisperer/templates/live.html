@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block scripts %}<script defer src="{{ url_for('static', filename='js/live.js') }}"></script>{% endblock %}
+{% block content %}
+<div class="page-title"><h1>Live View</h1><a href="/settings#calibration">Tank calibration</a></div>
+<section class="panel live-panel" aria-label="Live sensor distance">
+  <div class="live-header">
+    <div>
+      <p class="muted" id="live-label">Distance from probe</p>
+      <p class="volume" id="live-value" aria-labelledby="live-label">—</p>
+    </div>
+    <p class="status warning" id="live-status" role="status">Waiting for echo</p>
+  </div>
+  <svg id="live-chart" role="img" aria-labelledby="live-chart-title live-chart-description">
+    <title id="live-chart-title">Distance over the last 20 seconds</title>
+    <desc id="live-chart-description">The vertical axis shows distance in millimeters. The newest reading is on the right. A gap means there was no valid reading.</desc>
+    <g id="live-grid"></g>
+    <path id="live-trace" class="chart-line"></path>
+    <circle id="live-dot" class="chart-dot" r="3.5" hidden></circle>
+  </svg>
+  <p class="muted">Each point is one echo. Adjust the probe and watch for a steady trace.</p>
+</section>
+{% endblock %}

@@ -7,6 +7,8 @@ Use the [probe and tank diagram](hardware/tank-installation.svg) to locate the r
 3. Set the calibrated capacity in liters. For a rectangular tank with flat vertical walls, multiply its internal length, internal width and the vertical difference between the two planes in millimeters, and divide by 1,000,000.
 4. Review the preview and retain a tested margin outside the minimum sensor range. Set the estimated air temperature and interval, then save. A new measurement is required after a saved change.
 
+Open **Live View** to position the probe or check the signal. The rolling 20-second graph shows the distance from the probe face for each valid echo, with gaps for missing or out-of-range echoes. It starts when you open the page and pauses when you leave it or switch tabs. Live echoes are separate from the filtered measurements saved to history.
+
 The settings diagram uses a shared millimeter scale from the probe face. The hatched area shows the configured blind zone, the colored lines show the draft full and empty references, and the dot marks the latest valid echo. Selecting a reference field emphasizes its line. Unsaved reference edits update the diagram immediately. The tank outline shows the sensor arrangement schematically.
 
 For a 1,500 mm empty reference, 300 mm full reference and 3,000 L capacity, a 750 mm distance corresponds to a 750 mm depth, 62.5% fill and 1,875 L. Volume represents the usable amount above the chosen empty plane. The sound-speed calculation approximates air. Vapor composition, temperature gradients, foam and obstructions can affect the result.

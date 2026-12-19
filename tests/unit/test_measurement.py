@@ -167,3 +167,34 @@ def test_hardware_and_storage_failure(tmp_path):
         assert "private detail" not in str(monitor.messages)
     finally:
         monitor.close()
+
+
+def test_live_echoes_do_not_replace_normal_readings(tmp_path):
+    store = ConfigStore(tmp_path / "config.json")
+    store.save(configuration(), 1)
+    history = History(tmp_path / "data.sqlite")
+    mock = MockSensor()
+    monitor = Monitor(store, history, lambda: mock)
+
+    def wait_for_echo(status):
+        deadline = time.monotonic() + 4
+        while time.monotonic() < deadline:
+            reading = monitor.request_live_reading()
+            if reading and reading["status"] == status:
+                return reading
+            time.sleep(0.02)
+        pytest.fail(f"Expected a live reading with status {status}.")
+
+    monitor.start()
+    try:
+        await_report(monitor, lambda report: report["valid"])
+        snapshot = monitor.snapshot
+        assert wait_for_echo("ok")["distance_mm"] == 746
+        mock.fail = True
+        assert wait_for_echo("sensor_timeout")["distance_mm"] is None
+        assert monitor.snapshot is snapshot
+        assert len(history.rows(0, int(time.time()) + 1, 100)) == 1
+        assert monitor.queue()
+        await_report(monitor, lambda report: report["status"] == "sensor_timeout")
+    finally:
+        monitor.close()

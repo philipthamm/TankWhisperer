@@ -71,6 +71,12 @@ def measure():
     return {"queued": True}, 202
 
 
+@api.post("/live")
+@protected(allowed_settings)
+def live():
+    return {"reading": monitor().request_live_reading()}
+
+
 def history_bounds():
     end_default = int(monitor().wall())
     days = int(request.args.get("days", 7))
