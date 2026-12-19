@@ -117,6 +117,12 @@ def create_app(
             return redirect(url_for("login"))
         return render_template("settings.html", page="Settings")
 
+    @app.get("/live")
+    def live():
+        if not allowed_settings():
+            return redirect(url_for("login"))
+        return render_template("live.html", page="Live View")
+
     @app.get("/diagnostics")
     def diagnostics():
         if not admin():

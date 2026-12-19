@@ -36,28 +36,32 @@ class Snapshot:
     quality: Quality = Quality()
 
 
+def read_distance(sensor: Sensor, config):
+    timeout = config["echo_timeout_ms"] / 1000
+    try:
+        pulse = sensor.pulse_seconds(timeout)
+    except TimeoutError:
+        return None, "sensor_timeout"
+    speed = 331.3 + 0.606 * config["temperature_c"]
+    distance = pulse * speed * 500
+    if not (
+        0 < pulse <= timeout
+        and config["min_distance_mm"] <= distance <= config["max_distance_mm"]
+    ):
+        return None, "out_of_range"
+    return distance, "ok"
+
+
 def burst(sensor: Sensor, config, stop):
     readings = []
     rejected = Counter()
-    speed = 331.3 + 0.606 * config["temperature_c"]
     count = config["samples_per_cycle"]
-    timeout = config["echo_timeout_ms"] / 1000
     for index in range(count):
-        try:
-            pulse = sensor.pulse_seconds(timeout)
-            distance = pulse * speed * 500
-            if (
-                not math.isfinite(distance)
-                or not 0 < pulse <= timeout
-                or not config["min_distance_mm"]
-                <= distance
-                <= config["max_distance_mm"]
-            ):
-                rejected["out_of_range"] += 1
-            else:
-                readings.append(distance)
-        except TimeoutError:
-            rejected["sensor_timeout"] += 1
+        distance, status = read_distance(sensor, config)
+        if distance is None:
+            rejected[status] += 1
+        else:
+            readings.append(distance)
         if index < count - 1 and stop.wait(config["sample_spacing_ms"] / 1000):
             return None, Quality(reason="interrupted")
     enough = len(readings) >= config["min_valid_samples"]
@@ -92,6 +96,9 @@ class Monitor:
         self.condition = Condition()
         self.stop = Event()
         self.pending = True
+        self.live_pending = False
+        self.live_due = -math.inf
+        self.live_reading = None
         self.thread = Thread(target=self.run, name="measurement", daemon=True)
 
     def start(self):
@@ -127,6 +134,7 @@ class Monitor:
                 None,
             )
             self.snapshot = Snapshot()
+            self.live_reading = None
             self.pending = True
             self.condition.notify_all()
             return revision
@@ -140,6 +148,15 @@ class Monitor:
             self.pending = True
             self.condition.notify_all()
             return True
+
+    def request_live_reading(self):
+        with self.condition:
+            now = time.monotonic()
+            if now >= self.live_due and not self.live_pending:
+                self.live_pending = True
+                self.condition.notify_all()
+            reading = self.live_reading
+            return reading if reading and now - reading["sample_id"] < 2 else None
 
     def report(self):
         with self.condition:
@@ -244,22 +261,40 @@ class Monitor:
     def run(self):
         sensor = None
         due = time.monotonic()
+        next_pulse = due
         try:
             while not self.stop.is_set():
                 with self.condition:
                     self.condition.wait_for(
-                        lambda: self.pending or self.stop.is_set(),
+                        lambda: self.pending or self.live_pending or self.stop.is_set(),
                         timeout=max(0, due - time.monotonic()),
                     )
                     if self.stop.is_set():
                         break
-                    self.pending = False
+                    now = time.monotonic()
+                    live = not self.pending and now < due
+                    if live:
+                        self.live_pending = False
+                        self.live_due = max(now, next_pulse) + 0.25
+                    else:
+                        self.pending = False
                     config, revision = self.config, self.revision
                     previous = self.snapshot
                     blocked = self.config_error and not revision
-                due = time.monotonic() + config["measurement"]["interval_seconds"]
+                if not live:
+                    due = now + config["measurement"]["interval_seconds"]
+                if live:
+                    if not self.stop.wait(max(0, next_pulse - now)):
+                        sensor = self.acquire_live(sensor, config, revision, blocked)
+                        next_pulse = (
+                            time.monotonic()
+                            + config["sensor"]["sample_spacing_ms"] / 1000
+                        )
+                    continue
                 if blocked:
                     continue
+                if self.stop.wait(max(0, next_pulse - now)):
+                    break
                 try:
                     if sensor is None:
                         sensor = self.sensor_factory()
@@ -280,6 +315,9 @@ class Monitor:
                             ),
                         }
                     )
+                next_pulse = (
+                    time.monotonic() + config["sensor"]["sample_spacing_ms"] / 1000
+                )
                 with self.condition:
                     if revision != self.revision or self.stop.is_set():
                         continue
@@ -290,3 +328,23 @@ class Monitor:
         finally:
             if sensor is not None:
                 sensor.close()
+
+    def acquire_live(self, sensor, config, revision, blocked):
+        distance, status = None, "hardware_error"
+        if not blocked:
+            try:
+                if sensor is None:
+                    sensor = self.sensor_factory()
+                distance, status = read_distance(sensor, config["sensor"])
+            except (OSError, ValueError):
+                if sensor is not None:
+                    sensor.close()
+                    sensor = None
+        with self.condition:
+            if revision == self.revision:
+                self.live_reading = {
+                    "sample_id": time.monotonic(),
+                    "distance_mm": round(distance, 2) if distance is not None else None,
+                    "status": status,
+                }
+        return sensor

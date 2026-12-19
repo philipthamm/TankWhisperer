@@ -44,6 +44,13 @@ def test_read_write_access(fixture):
     monitor, app, password, token = fixture
     client = app.test_client()
     assert client.get("/").status_code == 302
+    assert client.get("/live").status_code == 302
+    assert (
+        client.post(
+            "/api/v1/live", headers={"Authorization": "Bearer " + token}
+        ).status_code
+        == 401
+    )
     assert client.get("/api/v1/health").status_code == 503
     assert client.get("/api/v1/measurement").status_code == 401
     assert (
@@ -216,6 +223,7 @@ def test_passwordless_settings_require_trusted_host_and_csrf(fixture):
     assert client.get("/settings", headers={"Host": "other.invalid"}).status_code == 400
     page = client.get("/settings")
     assert page.status_code == 200 and b'href="/settings"' in page.data
+    assert client.get("/live").status_code == 200
     config_path = "/api/v1/config"
     start = client.get(config_path).json
     updated = start["config"]
@@ -240,4 +248,6 @@ def test_passwordless_settings_require_trusted_host_and_csrf(fixture):
     assert saved.json["config"]["tank"]["name"] == "Workshop tank"
     assert client.post("/api/v1/measure").status_code == 403
     assert client.post("/api/v1/measure", headers=headers).status_code == 202
+    assert client.post("/api/v1/live").status_code == 403
+    assert client.post("/api/v1/live", headers=headers).json == {"reading": None}
     assert client.get("/api/v1/diagnostics").status_code == 401
