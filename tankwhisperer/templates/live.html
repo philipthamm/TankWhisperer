@@ -2,7 +2,7 @@
 {% block scripts %}<script defer src="{{ url_for('static', filename='js/live.js') }}"></script>{% endblock %}
 {% block content %}
 <div class="page-title"><h1>Live View</h1><a href="/settings#calibration">Tank calibration</a></div>
-<section class="panel live-panel" aria-label="Live sensor distance">
+<section class="panel live-panel" aria-label="Live tank readings">
   <div class="live-header">
     <div>
       <p class="muted" id="live-label">Distance from probe</p>
@@ -10,6 +10,11 @@
     </div>
     <p class="status warning" id="live-status" role="status">Waiting for echo</p>
   </div>
+  <dl class="live-level">
+    <div><dt>Fill level</dt><dd id="live-fill">—</dd></div>
+    <div><dt>Tank volume</dt><dd id="live-volume">—</dd></div>
+  </dl>
+  <p class="muted" id="live-level-note" hidden></p>
   <svg id="live-chart" role="img" aria-labelledby="live-chart-title live-chart-description">
     <title id="live-chart-title">Distance over the last 20 seconds</title>
     <desc id="live-chart-description">The vertical axis shows distance in millimeters. The newest reading is on the right. A gap means there was no valid reading.</desc>
