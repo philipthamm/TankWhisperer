@@ -30,7 +30,7 @@ LIMITS = {
     "tank": {
         "capacity_liters": (1, 10000000),
         "empty_distance_mm": (100, 8000),
-        "full_distance_mm": (100, 8000),
+        "full_distance_mm": (0, 8000),
     },
     "sensor": {
         "min_distance_mm": (100, 7999),
@@ -97,12 +97,12 @@ def validate(config):
             "sensor.max_distance_mm", "The sensor range must span at least 20 mm."
         )
     if any(value is not None for value in (full, empty, capacity)):
-        if full is None or not minimum <= full <= maximum:
+        if full is None or full > maximum:
             raise ConfigError(
                 "tank.full_distance_mm",
-                "Enter a full reference inside the sensor range.",
+                "Enter a full reference at or below the maximum sensor distance.",
             )
-        if empty is None or not full + 20 <= empty <= maximum:
+        if empty is None or not minimum <= empty <= maximum or empty - full < 20:
             raise ConfigError(
                 "tank.empty_distance_mm",
                 "The empty reference must be at least 20 mm beyond full and inside the sensor range.",

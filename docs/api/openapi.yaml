@@ -486,6 +486,9 @@ components:
             full_distance_mm:
               type: number
               nullable: true
+              minimum: 0
+              maximum: 8000
+              description: Physical full reference from the probe face. May be below the configured sensor minimum.
         sensor:
           type: object
           additionalProperties: false
