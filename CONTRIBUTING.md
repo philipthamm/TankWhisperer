@@ -32,7 +32,9 @@ gh pr merge --auto --squash
 gh pr view --json state,mergeCommit
 ```
 
-Opt in only for an authorized, scoped, non-draft pull request. CI uses read-only permissions. Dependency PRs require the same explicit opt-in. Avoid admin overrides, merge queues and unsolicited merges of external contributions.
+After a successful pull request CI run, the Auto-merge workflow requests GitHub's native squash merge for the tested commit of a non-draft pull request from a repository member's branch. Drafts get a fresh CI run when marked ready for review. GitHub enforces the `main` ruleset, including the required `ci-required` check, resolved conversations and an up-to-date branch. Bring stale branches up to date to run CI again.
+
+Fork and bot pull requests require explicit maintainer opt-in. CI has read-only permissions. The separate Auto-merge workflow uses its GitHub token to request the merge through the API. It does not check out pull request code.
 
 ## Release gate
 
