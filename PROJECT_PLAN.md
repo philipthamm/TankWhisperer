@@ -177,7 +177,7 @@ Optional setup helper: compute capacity from internal rectangular dimensions usi
 
 - Guide the user through entering known distances and capacity; no need to empty or fill the tank solely for calibration.
 - Offer a read-only live distance test with a quality indicator; use a safe bench setup for initial verification.
-- Validate `sensor_min_distance_mm <= full_distance_mm < empty_distance_mm <= sensor_max_distance_mm`, positive capacity and a physically meaningful span.
+- Allow `full_distance_mm >= 0`, require the empty reference to be within the sensor range and at least 20 mm farther than the full reference, and require positive capacity. The sensor range still applies to all readings.
 - Show a live preview and a warning if the full reference approaches the blind zone. Do not silently substitute the nominal tank capacity.
 - Record calibration/configuration revision in the snapshot and historical samples. Recalculate a recent compatible raw reading after a calibration-only change or invalidate it until a new reading arrives; never blend old/new calibration histories without marking the revision.
 - Use a new measurement after sensor configuration changes. Do not display a demo reading as a live reading.

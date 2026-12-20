@@ -173,7 +173,7 @@ const probeFaceY = 92;
 const scaleBottomY = 308;
 
 function distanceForDiagram(value) {
-  return Number.isFinite(value) && value > 0 && value <= 8000 ? value : null;
+  return Number.isFinite(value) && value >= 0 && value <= 8000 ? value : null;
 }
 
 function calibrationDiagram(tank, sensor) {
@@ -248,7 +248,7 @@ function preview() {
   calibrationDiagram(tank, sensor);
   let message = "";
   if (full != null && minimum != null && full < minimum) {
-    message = "Full reference is inside the sensor blind zone. ";
+    message = "Full reference is inside the sensor blind zone. You can save it, but the sensor cannot measure the full level. ";
   } else if (full != null && minimum != null && full - minimum < 50) {
     message = "Full reference is close to the sensor blind zone. Verify the margin on the bench. ";
   }
