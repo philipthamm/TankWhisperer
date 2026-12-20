@@ -67,6 +67,45 @@ class History:
                 (epoch - retention_days * 86400,),
             )
 
+    def add_event(self, epoch, event, revision):
+        with self.connect() as db:
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS tank_events (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT, epoch INTEGER NOT NULL,
+                    kind TEXT NOT NULL, reason TEXT NOT NULL,
+                    before_liters REAL, after_liters REAL, config_revision INTEGER NOT NULL
+                )
+            """)
+            db.execute(
+                """INSERT INTO tank_events(epoch, kind, reason, before_liters, after_liters, config_revision)
+                VALUES (?, ?, ?, ?, ?, ?)""",
+                (
+                    int(epoch),
+                    event.kind,
+                    event.reason,
+                    event.before_liters,
+                    event.after_liters,
+                    revision,
+                ),
+            )
+            db.execute(
+                "DELETE FROM tank_events WHERE epoch < ?", (epoch - 365 * 86400,)
+            )
+
+    def events(self, start, end, after, limit):
+        if not self.path.exists():
+            return []
+        with self.connect() as db:
+            if not db.execute(
+                "SELECT 1 FROM sqlite_master WHERE name = 'tank_events'"
+            ).fetchone():
+                return []
+            rows = db.execute(
+                "SELECT * FROM tank_events WHERE id > ? AND epoch BETWEEN ? AND ? ORDER BY id LIMIT ?",
+                (after, start, end, limit),
+            )
+            return [dict(row) for row in rows]
+
     def rows(self, start, end, limit, after=0):
         with self.connect() as db:
             return [

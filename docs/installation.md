@@ -46,3 +46,5 @@ To recover configuration, stop the service, preserve the current files, copy a k
 For password recovery, stop the service, move `credentials.json` to restricted backup storage, then run `sudo -u tankwhisperer /usr/bin/python3 -m tankwhisperer --init-credentials` from `/opt/tankwhisperer` before restarting. This also rotates the bearer token and session secret.
 
 Run `sudo ./scripts/uninstall.sh` to remove the service and application. Settings, credentials, history and the service account are preserved so they can be used after reinstalling.
+
+Set `TANK_MONITOR_EVENTS=1` in the service environment to enable local tank event detection. The monitor checks at least every ten seconds once calibrated. The configured measurement interval still controls scheduled history storage. An external client can read the [event API](api/README.md#tank-events) to deliver notifications. A sustained drop is a possible leak, and persistent sensor movement can produce a similar signature. Inspect the installation in response to an alert.
