@@ -1,0 +1,40 @@
+name: Auto-merge
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  squash:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.id == github.event.repository.id &&
+      github.event.workflow_run.pull_requests[0].base.ref == 'main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Request squash merge for the tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
+          TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          pr=$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER")
+          if ! jq -e --arg sha "$TESTED_SHA" '
+            .state == "open" and (.draft | not) and
+            .base.ref == "main" and .head.repo.id == .base.repo.id and
+            .head.sha == $sha and .user.type == "User" and
+            (.author_association | IN("OWNER", "MEMBER", "COLLABORATOR"))
+          ' <<< "$pr" >/dev/null; then
+            echo "Pull request is no longer eligible for automatic merge."
+            exit 0
+          fi
+
+          gh pr merge "$PR_NUMBER" --repo "$GH_REPO" --auto --squash --match-head-commit "$TESTED_SHA"

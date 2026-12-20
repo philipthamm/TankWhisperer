@@ -34,7 +34,7 @@ def test_boundaries():
         ("tank", "name", ""),
         ("tank", "capacity_liters", float("inf")),
         ("tank", "capacity_liters", True),
-        ("tank", "full_distance_mm", 249),
+        ("tank", "full_distance_mm", -1),
         ("tank", "capacity_liters", 3000),
         ("sensor", "max_distance_mm", 251),
         ("sensor", "min_valid_samples", 15),
@@ -52,6 +52,9 @@ def test_config_validation(section, key, value):
 
 def test_empty_span():
     values = copy.deepcopy(DEFAULT)
+    values["tank"].update(full_distance_mm=100, empty_distance_mm=225)
+    with pytest.raises(ConfigError, match="inside the sensor range"):
+        validate(values)
     values["tank"].update(full_distance_mm=300, empty_distance_mm=310)
     with pytest.raises(ConfigError, match="20 mm"):
         validate(values)

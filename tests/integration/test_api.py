@@ -7,6 +7,7 @@ import pytest
 from tankwhisperer.app import create_app
 from tankwhisperer.auth import credentials, provision
 from tankwhisperer.config import DEFAULT, ConfigStore
+from tankwhisperer.events import TankEvent
 from tankwhisperer.measurement import Monitor
 from tankwhisperer.sensors.mock import MockSensor
 from tankwhisperer.storage import History, utc
@@ -251,3 +252,23 @@ def test_passwordless_settings_require_trusted_host_and_csrf(fixture):
     assert client.post("/api/v1/live").status_code == 403
     assert client.post("/api/v1/live", headers=headers).json == {"reading": None}
     assert client.get("/api/v1/diagnostics").status_code == 401
+
+
+def test_tank_events_are_protected_and_paginated(fixture):
+    monitor, app, _, token = fixture
+    client = app.test_client()
+    assert client.get("/api/v1/events").status_code == 401
+    auth = {"Authorization": f"Bearer {token}"}
+    assert client.get("/api/v1/events", headers=auth).json["events"] == []
+    monitor.history.add_event(
+        NOW - 10, TankEvent("leak_suspected", "sustained_rapid_drop", 3000, 2700), 2
+    )
+    monitor.history.add_event(NOW, TankEvent("sensor_fault", "sensor_timeout"), 2)
+    first = client.get("/api/v1/events?limit=1", headers=auth).json
+    assert first["events"][0]["before_liters"] == 3000
+    assert first["events"][0]["kind"] == "leak_suspected"
+    second = client.get(
+        f"/api/v1/events?after={first['next_after']}", headers=auth
+    ).json
+    assert second["events"][0]["kind"] == "sensor_fault"
+    assert second["next_after"] is None

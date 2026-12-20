@@ -7,6 +7,7 @@ from dataclasses import asdict, dataclass
 from statistics import median
 from threading import Condition, Event, Thread
 
+from .events import EVENT_INTERVAL, EventDetector
 from .sensors.base import Sensor
 from .storage import utc
 from .tank_model import calculate
@@ -92,11 +93,21 @@ def burst(sensor: Sensor, config, stop):
 
 
 class Monitor:
-    def __init__(self, store, history, sensor_factory, demo=False, wall=time.time):
+    def __init__(
+        self,
+        store,
+        history,
+        sensor_factory,
+        demo=False,
+        wall=time.time,
+        events_enabled=False,
+    ):
         self.store = store
         self.history = history
         self.sensor_factory = sensor_factory
         self.demo = demo
+        self.events_enabled = events_enabled
+        self.pending_events = deque(maxlen=64)
         self.wall = wall
         self.config, self.revision, self.config_error = store.load()
         self.snapshot = Snapshot()
@@ -266,7 +277,9 @@ class Monitor:
     def run(self):
         sensor = None
         due = time.monotonic()
-        next_pulse = due
+        next_pulse = record_due = due
+        detector = None
+        detector_revision = None
         try:
             while not self.stop.is_set():
                 with self.condition:
@@ -282,12 +295,20 @@ class Monitor:
                         self.live_pending = False
                         self.live_due = max(now, next_pulse) + 0.25
                     else:
+                        save_sample = self.pending or now >= record_due
                         self.pending = False
                     config, revision = self.config, self.revision
                     previous = self.snapshot
                     blocked = self.config_error and not revision
                 if not live:
-                    due = now + config["measurement"]["interval_seconds"]
+                    interval = config["measurement"]["interval_seconds"]
+                    capacity = config["tank"]["capacity_liters"]
+                    monitor_events = self.events_enabled and capacity is not None
+                    due = now + (
+                        min(interval, EVENT_INTERVAL) if monitor_events else interval
+                    )
+                    if save_sample:
+                        record_due = now + interval
                 if live:
                     if not self.stop.wait(max(0, next_pulse - now)):
                         sensor = self.acquire_live(sensor, config, revision, blocked)
@@ -329,10 +350,37 @@ class Monitor:
                     self.snapshot = sample
                     if previous.status != sample.status:
                         self.log(f"Measurement status: {sample.status}.")
-                    self.record(epoch, sample, config, revision)
+                    if monitor_events:
+                        if detector is None or detector_revision != revision:
+                            detector = EventDetector(capacity)
+                            detector_revision = revision
+                        self.record_event(
+                            detector, now, epoch, sample, config, revision
+                        )
+                    if save_sample:
+                        self.record(epoch, sample, config, revision)
         finally:
             if sensor is not None:
                 sensor.close()
+
+    def record_event(self, detector, at, epoch, sample, config, revision):
+        valid = sample.status in ("ok", "demo")
+        tank = config["tank"]
+        span = tank["empty_distance_mm"] - tank["full_distance_mm"]
+        spread = (sample.quality.dispersion_mm or 0) * tank["capacity_liters"] / span
+        event = detector.observe(
+            at, sample.volume_liters if valid else None, spread, sample.status
+        )
+        if event is not None:
+            self.pending_events.append((epoch, event, revision))
+            self.log(f"Tank event: {event.kind} ({event.reason}).")
+        while self.pending_events:
+            try:
+                self.history.add_event(*self.pending_events[0])
+            except (OSError, sqlite3.Error):
+                self.log("Tank event could not be written to storage; will retry.")
+                return
+            self.pending_events.popleft()
 
     def acquire_live(self, sensor, config, revision, blocked):
         distance, status = None, "hardware_error"

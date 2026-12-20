@@ -215,6 +215,74 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '429':
           $ref: '#/components/responses/RateLimit'
+  /events:
+    get:
+      summary: Read stored tank events.
+      security: *id003
+      parameters:
+      - name: from
+        in: query
+        schema:
+          type: integer
+        description: Inclusive start time in Unix seconds.
+      - name: to
+        in: query
+        schema:
+          type: integer
+        description: Inclusive end time in Unix seconds.
+      - name: after
+        in: query
+        schema:
+          type: integer
+        description: Return rows after this event ID.
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          default: 100
+      responses:
+        '200':
+          description: Event page.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [events, next_after]
+                properties:
+                  next_after:
+                    type: integer
+                    nullable: true
+                  events:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, epoch, kind, reason, before_liters, after_liters, config_revision]
+                      properties:
+                        id:
+                          type: integer
+                        epoch:
+                          type: integer
+                        kind:
+                          type: string
+                          enum: [leak_suspected, refill_suspected, refill_confirmed, sensor_fault]
+                        reason:
+                          type: string
+                        before_liters:
+                          type: number
+                          nullable: true
+                        after_liters:
+                          type: number
+                          nullable: true
+                        config_revision:
+                          type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/Invalid'
+        '503':
+          description: Event storage unavailable.
   /history:
     get:
       security: *id003
@@ -418,6 +486,9 @@ components:
             full_distance_mm:
               type: number
               nullable: true
+              minimum: 0
+              maximum: 8000
+              description: Physical full reference from the probe face. May be below the configured sensor minimum.
         sensor:
           type: object
           additionalProperties: false

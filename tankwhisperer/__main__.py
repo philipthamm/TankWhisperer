@@ -117,7 +117,14 @@ def main():
             return MockSensor(fail=args.demo_state == "sensor-error")
         return UltrasonicSensor(args.gpio_chip)
 
-    monitor = Monitor(store, history, sensor_factory, demo=args.demo, wall=wall)
+    monitor = Monitor(
+        store,
+        history,
+        sensor_factory,
+        demo=args.demo,
+        wall=wall,
+        events_enabled=os.environ.get("TANK_MONITOR_EVENTS") == "1",
+    )
     settings_hosts = [
         host.strip()
         for host in os.environ.get("TANK_PASSWORDLESS_SETTINGS_HOSTS", "").split(",")
