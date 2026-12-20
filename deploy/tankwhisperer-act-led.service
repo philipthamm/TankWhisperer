@@ -1,0 +1,15 @@
+[Unit]
+Description=TankWhisperer ACT LED indicator
+BindsTo=tankwhisperer.service
+PartOf=tankwhisperer.service
+After=tankwhisperer.service
+ConditionPathExists=/sys/class/leds/ACT/trigger
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -ec 'echo timer > /sys/class/leds/ACT/trigger; echo 500 > /sys/class/leds/ACT/delay_on; echo 500 > /sys/class/leds/ACT/delay_off'
+ExecStopPost=/bin/sh -ec 'echo mmc0 > /sys/class/leds/ACT/trigger'
+
+[Install]
+WantedBy=tankwhisperer.service

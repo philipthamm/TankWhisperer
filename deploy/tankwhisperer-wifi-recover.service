@@ -1,0 +1,11 @@
+[Unit]
+Description=Recover the TankWhisperer WLAN connection
+After=NetworkManager.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/tankwhisperer-wifi-recover.conf
+RuntimeDirectory=tankwhisperer-wifi-recover
+RuntimeDirectoryPreserve=yes
+TimeoutStartSec=50s
+ExecStart=/usr/local/sbin/tankwhisperer-wifi-recover
