@@ -31,6 +31,23 @@ The read-only bearer token is in the restricted `/etc/tankwhisperer/credentials.
 
 To let browsers on a trusted isolated network open and save settings without signing in, set `TANK_PASSWORDLESS_SETTINGS_HOSTS` in `/etc/tankwhisperer/service.env` and restart the service. Give the exact comma-separated IP addresses or hostnames you use to reach the Pi, without port numbers. For example, `TANK_PASSWORDLESS_SETTINGS_HOSTS=192.168.1.40,tankwhisperer.local` allows those HTTP host names. An empty value restores the default administrator requirement. Saving settings and requesting a calibration reading still require a same-origin form token. Diagnostics continue to require administrator sign-in.
 
+## Activity LED and WLAN recovery
+
+After installation, run the hardware setup to enable the ACT LED indicator and WLAN recovery. Connect the Pi to Wi-Fi through NetworkManager before setting up recovery. The recovery script supports USB adapters using the `rtl8192cu` driver.
+
+```sh
+sudo ./scripts/setup-hardware.sh --act-led --wifi-interface wlan0
+```
+
+You can pass either option on its own. While TankWhisperer runs, the ACT LED alternates between 500 ms on and 500 ms off when Ethernet or Wi-Fi has an active link and a usable IP address. During a network outage, it blinks three times for 100 ms each, with 100 ms between flashes and a 500 ms pause after the third flash. The normal blink resumes when the local connection returns. When the application stops, the LED returns to the SD-card activity trigger.
+
+The recovery timer checks WLAN about every 30 seconds. When the connection drops, it asks NetworkManager to reconnect using the profile detected during setup. If WLAN remains offline for at least two minutes, the timer can rebind the same USB adapter to its driver. It waits at least five minutes between driver resets and respects a manually disabled Wi-Fi radio. Run setup again if you change the NetworkManager profile, adapter or USB port, or to update these optional services after a repository upgrade.
+
+```sh
+systemctl status tankwhisperer-act-led.service tankwhisperer-wifi-recover.timer
+sudo journalctl -u tankwhisperer-wifi-recover.service
+```
+
 ## Backup and upgrade
 
 The settings export contains configuration without passwords or tokens. For a complete backup, stop the service and copy `/etc/tankwhisperer` and `/var/lib/tankwhisperer` to restricted storage, then restart. An automated upgrade backs up configuration, SQLite data, the application and service unit under `/var/backups/tankwhisperer.*`.
@@ -45,6 +62,6 @@ To recover configuration, stop the service, preserve the current files, copy a k
 
 For password recovery, stop the service, move `credentials.json` to restricted backup storage, then run `sudo -u tankwhisperer /usr/bin/python3 -m tankwhisperer --init-credentials` from `/opt/tankwhisperer` before restarting. This also rotates the bearer token and session secret.
 
-Run `sudo ./scripts/uninstall.sh` to remove the service and application. Settings, credentials, history and the service account are preserved so they can be used after reinstalling.
+Run `sudo ./scripts/uninstall.sh` to remove the application and any installed hardware services. Settings, credentials, history and the service account are preserved so they can be used after reinstalling.
 
 Set `TANK_MONITOR_EVENTS=1` in the service environment to enable local tank event detection. The monitor checks at least every ten seconds once calibrated. The configured measurement interval still controls scheduled history storage. An external client can read the [event API](api/README.md#tank-events) to deliver notifications. A sustained drop is a possible leak, and persistent sensor movement can produce a similar signature. Inspect the installation in response to an alert.

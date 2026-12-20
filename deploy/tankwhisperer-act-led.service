@@ -1,0 +1,16 @@
+[Unit]
+Description=TankWhisperer ACT LED indicator
+BindsTo=tankwhisperer.service
+PartOf=tankwhisperer.service
+After=tankwhisperer.service
+ConditionPathExists=/sys/class/leds/ACT/trigger
+
+[Service]
+Type=exec
+ExecStart=/usr/local/sbin/tankwhisperer-act-led
+Restart=on-failure
+RestartSec=2s
+ExecStopPost=/bin/sh -ec 'echo mmc0 > /sys/class/leds/ACT/trigger'
+
+[Install]
+WantedBy=tankwhisperer.service
