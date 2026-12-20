@@ -92,6 +92,28 @@ def history_bounds():
     return start, end, after
 
 
+@api.get("/events")
+@protected(allowed_read)
+def events():
+    try:
+        start, end, after = history_bounds()
+        limit = int(request.args.get("limit", 100))
+        if not 1 <= limit <= 1000:
+            raise ValueError
+    except ValueError:
+        return error(
+            422, "event_bounds", "Use a range of up to 366 days and a limit of 1–1000."
+        )
+    try:
+        rows = monitor().history.events(start, end, after, limit + 1)
+    except (OSError, sqlite3.Error):
+        return error(503, "events_unavailable", "Tank event storage is unavailable.")
+    return {
+        "events": rows[:limit],
+        "next_after": rows[limit - 1]["id"] if len(rows) > limit else None,
+    }
+
+
 @api.get("/history")
 @protected(allowed_read)
 def history():
