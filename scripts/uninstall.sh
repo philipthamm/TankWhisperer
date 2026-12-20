@@ -7,7 +7,7 @@ for unit in tankwhisperer-wifi-recover.timer tankwhisperer-act-led.service; do
     fi
 done
 rm -f -- /etc/systemd/system/tankwhisperer-{act-led.service,wifi-recover.service,wifi-recover.timer}
-rm -f -- /etc/tankwhisperer-wifi-recover.conf /usr/local/sbin/tankwhisperer-wifi-recover
+rm -f -- /etc/tankwhisperer-wifi-recover.conf /usr/local/sbin/tankwhisperer-wifi-recover /usr/local/sbin/tankwhisperer-act-led
 if [[ -f /etc/systemd/system/tankwhisperer.service ]]; then
     systemctl disable --now tankwhisperer.service
     rm /etc/systemd/system/tankwhisperer.service

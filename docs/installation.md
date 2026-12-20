@@ -39,7 +39,7 @@ After installation, run the hardware setup to enable the ACT LED indicator and W
 sudo ./scripts/setup-hardware.sh --act-led --wifi-interface wlan0
 ```
 
-You can pass either option on its own. The ACT LED alternates between 500 ms on and 500 ms off while TankWhisperer runs. When the application stops, the LED returns to the SD-card activity trigger.
+You can pass either option on its own. While TankWhisperer runs, the ACT LED alternates between 500 ms on and 500 ms off when Ethernet or Wi-Fi has an active link and a usable IP address. During a network outage, it blinks three times for 100 ms each, with 100 ms between flashes and a 500 ms pause after the third flash. The normal blink resumes when the local connection returns. When the application stops, the LED returns to the SD-card activity trigger.
 
 The recovery timer checks WLAN about every 30 seconds. When the connection drops, it asks NetworkManager to reconnect using the profile detected during setup. If WLAN remains offline for at least two minutes, the timer can rebind the same USB adapter to its driver. It waits at least five minutes between driver resets and respects a manually disabled Wi-Fi radio. Run setup again if you change the NetworkManager profile, adapter or USB port, or to update these optional services after a repository upgrade.
 

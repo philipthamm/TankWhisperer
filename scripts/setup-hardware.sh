@@ -32,6 +32,7 @@ fi
 source_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 if $act_led; then
     systemctl cat tankwhisperer.service >/dev/null
+    command -v ip >/dev/null || { echo "The ACT LED monitor requires iproute2." >&2; exit 1; }
     if ! grep -Eq '(^|[[:space:]])\[?timer\]?([[:space:]]|$)' /sys/class/leds/ACT/trigger ||
        ! grep -Eq '(^|[[:space:]])\[?mmc0\]?([[:space:]]|$)' /sys/class/leds/ACT/trigger; then
         echo "Expected a Raspberry Pi ACT LED with the timer and mmc0 triggers." >&2
@@ -57,6 +58,11 @@ if [[ -n $wifi_interface ]]; then
 fi
 
 if $act_led; then
+    led_helper=$(mktemp /usr/local/sbin/.tankwhisperer-act-led.XXXXXX)
+    trap 'rm -f -- "$led_helper"' EXIT
+    install -m 0755 "$source_dir/scripts/act-led.sh" "$led_helper"
+    mv -fT -- "$led_helper" /usr/local/sbin/tankwhisperer-act-led
+    trap - EXIT
     install -m 0644 "$source_dir/deploy/tankwhisperer-act-led.service" /etc/systemd/system/
 fi
 if [[ -n $wifi_interface ]]; then
@@ -76,7 +82,7 @@ systemctl daemon-reload
 if $act_led; then
     systemctl enable tankwhisperer-act-led.service
     if systemctl is-active --quiet tankwhisperer.service; then
-        systemctl start tankwhisperer-act-led.service
+        systemctl restart tankwhisperer-act-led.service
     fi
 fi
 if [[ -n $wifi_interface ]]; then
