@@ -244,6 +244,7 @@ def test_states_and_validation(browser, serve):
     page.reload()
     expect(full_input).to_have_value("0")
     expect(page.locator("#preview")).to_contain_text("inside the sensor blind zone")
+    page.get_by_role("button", name="Request reading").click()
     expect(page.locator("#preview")).to_contain_text("1,500 L · 50% full.")
     page.route("**/api/v1/measurement", lambda route: route.abort())
     page.goto(base)
