@@ -615,14 +615,14 @@ This command configures repository merge preferences only; it does not set branc
 
 ### Automatic merge behavior
 
-Use GitHub-native auto-merge rather than a privileged workflow that merges every incoming pull request. The repository owner or an authorized coding agent explicitly opts in for each intended, non-draft PR after checking its scope:
+After successful CI, the Auto-merge workflow requests GitHub-native squash merging for non-draft pull requests from trusted contributors using a branch in this repository. It verifies the current pull request metadata against the successful run and requests the merge for the tested head SHA. Fork and bot pull requests require explicit maintainer opt-in:
 
 ```bash
 gh pr create --base main --title "Implement tank calibration" --body "Implement and test linear tank calibration."
 gh pr merge --auto --squash
 ```
 
-When merge requirements are already satisfied, the CLI may merge immediately; otherwise GitHub completes the squash merge once all required checks and other requirements pass. Do not use `--admin` or any protection bypass. If the branch is behind `main`, update it, rerun CI and resolve conflicts before merging. Do not use an elevated `pull_request_target` workflow to execute untrusted PR code. Do not automatically opt in external contributions or draft PRs. CI requires no personal access token or write access. Any future fully unattended auto-merge policy must be separately authorized and constrained to trusted actors and eligible changes.
+When merge requirements are already satisfied, the CLI may merge immediately. Otherwise GitHub completes the squash merge once all requirements pass. If the branch is behind `main`, update it, rerun CI and resolve conflicts before merging. CI requires no personal access token or write access. The separate Auto-merge workflow requests merges through the API without checking out pull request code. Avoid `--admin` and branch protection bypasses.
 
 Add the following development policy to `AGENTS.md`: work on a feature branch, create a PR, inspect CI, fix failures on that branch, request native squash auto-merge when authorized, and verify the final merge state. Do not push implementation changes directly to protected `main`, disable required checks, weaken tests to make CI pass, or report a merge before GitHub confirms it.
 
