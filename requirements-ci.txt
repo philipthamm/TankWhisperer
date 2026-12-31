@@ -11,7 +11,7 @@ wheel==0.48.0
 ruff==0.17.8
 pytest==9.2.0
 pytest-cov==7.1.0
-coverage==7.18.0
+coverage==7.18.1
 playwright==1.66.1
 build==1.6.1
 twine==7.0.0
